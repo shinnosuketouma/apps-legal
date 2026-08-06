@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """apps-legal 静的ページジェネレータ。
 
-4アプリ × (privacy / terms / support) × (en / ja) + index.html を生成する。
+5アプリ × (privacy / terms / support) × (en / ja) + index.html を生成する。
 内容は各アプリの実際の依存関係（package.json / app.json 確認済み）から導出:
-  - 全アプリ: 分析SDK・広告SDK・トラッキングSDKなし。データは端末内のみ。アカウントなし。
-  - mindset / mybody / popcorn: RevenueCat によるサブスクリプション課金あり
+  - 全アプリ: 分析SDK・広告SDK・トラッキングSDKなし。
+  - mindset / mybody / popcorn / punchline: アカウントなし・データは端末内のみ（ローカル型）
+  - punchline100: Supabase によるアカウント・サーバー保存・公開ページあり（クラウド型）。
+    APPS に "cloud" キーを持つアプリは cloud_privacy_body / cloud_terms_body を使う。
+  - mindset / mybody / popcorn / punchline100: RevenueCat によるサブスクリプション課金あり
   - punchline: 課金なし（2026-08 時点で未実装のため記載しない）
 再生成: python3 scripts/generate.py
 """
@@ -196,6 +199,105 @@ APPS = {
             ],
         },
     },
+    "punchline100": {
+        "name": "パンチライン（punchline100）",
+        "accent": "#D1462F",
+        "tagline": {
+            "en": "Crystallize your own beliefs into up to 100 sharp lines and publish them as your own book.",
+            "ja": "自分の思想を最大100の短い言葉に結晶させ、一冊の公開ページとして世に出すアプリ。",
+        },
+        "local_data": {
+            "en": [
+                "Words you write before signing in, and editor drafts in progress (kept on your device until you sign in and merge them)",
+                "Your sign-in session token (stored in the device keychain / secure storage)",
+                "App settings such as theme and notification preferences",
+            ],
+            "ja": [
+                "サインイン前に書いた言葉と、編集中の下書き（サインインしてマージするまで端末内に保持）",
+                "サインインのセッショントークン（端末のキーチェーン／セキュアストレージに保存）",
+                "テーマ・通知設定などのアプリの設定",
+            ],
+        },
+        "permissions": {
+            "en": [
+                ("Photo Library (save only)", "Used only when you choose to save a card image to your photo library."),
+                ("Notifications", "Used only for local reminders you schedule (a weekly writing nudge, and a free-trial reminder). No push notifications are sent from a server."),
+                ("Clipboard", "Used only when you copy or paste text yourself, for example copying your public page URL. Clipboard contents are never transmitted."),
+            ],
+            "ja": [
+                ("写真ライブラリ（保存のみ）", "カード画像を写真に保存する操作をしたときのみ使用します。"),
+                ("通知", "端末内で完結するリマインダー（週1回の追記ナッジ、無料トライアルのお知らせ）のみに使用します。サーバーからのプッシュ通知はありません。"),
+                ("クリップボード", "公開ページのURLをコピーするなど、あなた自身がコピー・ペーストの操作をしたときのみ使用します。クリップボードの内容が送信されることはありません。"),
+            ],
+        },
+        "has_iap": True,
+        "cloud": {
+            # サインイン方法（lib/auth-context.tsx: Apple / Google OAuth / Email OTP）
+            "auth": {
+                "en": [
+                    ("Sign in with Apple", "We receive an Apple-issued user identifier and the email address you choose to share (this may be Apple's private relay address). We never receive your Apple Account password."),
+                    ("Sign in with Google", "We receive your Google account's user identifier and email address. We never receive your Google password."),
+                    ("Email (one-time code)", "We receive the email address you enter and send a one-time sign-in code to it. There is no password to store."),
+                ],
+                "ja": [
+                    ("Appleでサインイン", "Appleが発行する識別子と、あなたが共有を選んだメールアドレス（Appleのプライベートリレーのアドレスの場合があります）を受け取ります。Apple Accountのパスワードを受け取ることはありません。"),
+                    ("Googleでサインイン", "Googleアカウントの識別子とメールアドレスを受け取ります。Googleのパスワードを受け取ることはありません。"),
+                    ("メール（ワンタイムコード）", "入力されたメールアドレスを受け取り、そのアドレスに1回限りのサインインコードを送信します。パスワードは保存しません。"),
+                ],
+            },
+            # サーバー（Supabase）に保存されるデータ（supabase/migrations/0001_init.sql）
+            "server_data": {
+                "en": [
+                    "Your account identifier and email address",
+                    "Your profile: username (used in your public page URL), display name, tagline, and an avatar image URL if you enter one",
+                    "Your book: title, subtitle, cover theme, and whether it is published",
+                    "Your chapters and the words (title and body text) you write",
+                ],
+                "ja": [
+                    "アカウントの識別子とメールアドレス",
+                    "プロフィール: ユーザー名（公開ページのURLに使われます）・表示名・肩書き・入力した場合はアバター画像のURL",
+                    "本: タイトル・サブタイトル・表紙テーマ・公開状態",
+                    "作成した章と言葉（タイトルと本文）",
+                ],
+            },
+            # 公開ページ（app/u/[username].tsx + RLS の is_published）
+            "public": {
+                "en": "Your book is private by default. When you choose to publish it, your profile (username, display name, tagline, avatar) and the contents of your book become readable by anyone who has the URL, without signing in. Public pages may be indexed by search engines and copied or archived by others. Only publish what you are comfortable showing the world, and do not include information you want to keep private. You can unpublish at any time in the app, but we cannot recall copies that others have already made.",
+                "ja": "本は既定では非公開です。あなたが公開を選ぶと、プロフィール（ユーザー名・表示名・肩書き・アバター）と本の内容が、URLを知る誰でもサインインせずに閲覧できる状態になります。公開ページは検索エンジンに登録されたり、第三者に複製・保存されたりする可能性があります。世に出してよい内容だけを公開し、知られたくない情報は含めないでください。公開はアプリからいつでも停止できますが、既に第三者が取得した複製まで取り消すことはできません。",
+            },
+            # 委託先（第三者サービス）
+            "processors": {
+                "en": [
+                    ("Supabase", "Hosts the database and authentication for the App. Your account and book data are stored on Supabase's infrastructure.", "https://supabase.com/privacy"),
+                    ("RevenueCat", "Validates in-app purchases. Receives a randomly generated anonymous identifier and purchase receipt information.", "https://www.revenuecat.com/privacy"),
+                    ("Apple / Google", "Process sign-in and payment. We never receive your password or payment details.", ""),
+                ],
+                "ja": [
+                    ("Supabase", "本アプリのデータベースと認証をホストしています。アカウントと本のデータは Supabase の基盤上に保存されます。", "https://supabase.com/privacy"),
+                    ("RevenueCat", "アプリ内課金の検証に使用します。ランダムに生成された匿名の識別子と購入レシート情報を受け取ります。", "https://www.revenuecat.com/privacy"),
+                    ("Apple / Google", "サインインと決済を処理します。開発者があなたのパスワードや決済情報を受け取ることはありません。", ""),
+                ],
+            },
+        },
+        "faq": {
+            "en": [
+                ("Do I need an account?", "No. You can write words without signing in — they are kept on your device. You need an account only to sync across devices and to publish your book."),
+                ("Who can see my book?", "Nobody, unless you publish it. A published book and its profile are readable by anyone who has the URL, without signing in."),
+                ("How do I make my book private again?", "Open the app's settings and turn publishing off. The public page stops being served, but copies others already saved cannot be recalled."),
+                ("How do I delete my account and data?", "Email support@fromm.love from the address on your account. We delete your account and all of its data (profile, book, chapters, words) and confirm when it is done."),
+                ("How do I cancel my subscription?", "Subscriptions are managed by Apple. Open Settings → your name → Subscriptions on your iPhone, select the app, and tap Cancel."),
+                ("How do I restore a purchase?", "Tap “Restore Purchases” in the app while signed in with the same Apple Account."),
+            ],
+            "ja": [
+                ("アカウントは必要ですか？", "いいえ。サインインしなくても言葉を書けます（端末内に保存されます）。アカウントが必要なのは、複数端末での同期と、本を公開する場合だけです。"),
+                ("本は誰が見られますか？", "公開しない限り誰にも見られません。公開した本とプロフィールは、URLを知る誰でもサインインせずに閲覧できます。"),
+                ("公開をやめるには？", "アプリの設定で公開をオフにしてください。公開ページの配信は停止しますが、既に第三者が保存した複製を取り消すことはできません。"),
+                ("アカウントとデータを削除するには？", "アカウントに登録しているメールアドレスから support@fromm.love までご連絡ください。アカウントとそのすべてのデータ（プロフィール・本・章・言葉）を削除し、完了をお知らせします。"),
+                ("サブスクリプションの解約方法は？", "サブスクリプションはAppleが管理しています。iPhoneの「設定」→ ご自身の名前 →「サブスクリプション」→ 本アプリ →「キャンセル」から解約できます。"),
+                ("購入の復元方法は？", "同じApple Accountでサインインした状態で、アプリ内の「購入を復元」をタップしてください。"),
+            ],
+        },
+    },
 }
 
 CSS = """
@@ -280,8 +382,221 @@ def page(app_id: str, kind: str, lang: str, title: str, body: str) -> str:
 """
 
 
+def cloud_privacy_body(app_id: str, lang: str) -> str:
+    """アカウント・サーバー保存・公開ページを持つアプリ用のプライバシーポリシー。"""
+    a = APPS[app_id]
+    c = a["cloud"]
+    name = a["name"]
+    if lang == "en":
+        s = [f"<p>This Privacy Policy explains how {esc(name)} (the “App”), provided by {esc(OPERATOR['en'])}, handles your information.</p>"]
+        s.append('<div class="note"><p><strong>Summary:</strong> you can use the App without an account, and what you write stays on your device. If you sign in, your book is synced to our server so you can use it across devices. Your book is private until you choose to publish it — and once published, it is readable by anyone with the URL. There is no analytics SDK, no advertising SDK, and no tracking.</p></div>')
+        s.append("<h2>1. Data stored on your device</h2>")
+        s.append("<p>The following data is stored <strong>only on your device</strong> and is not transmitted to us:</p>")
+        s.append("<ul>" + "".join(f"<li>{esc(x)}</li>" for x in a["local_data"]["en"]) + "</ul>")
+        s.append("<h2>2. Signing in</h2>")
+        s.append("<p>An account is optional. If you create one, we receive the following depending on the method you choose:</p><dl>")
+        for method, why in c["auth"]["en"]:
+            s.append(f"<dt>{esc(method)}</dt><dd>{esc(why)}</dd>")
+        s.append("</dl>")
+        s.append("<h2>3. Data stored on our server</h2>")
+        s.append("<p>Once you are signed in, the following is stored in our database so that it is available on your devices and, if you publish, on your public page:</p>")
+        s.append("<ul>" + "".join(f"<li>{esc(x)}</li>" for x in c["server_data"]["en"]) + "</ul>")
+        s.append("<p>We use this data only to operate the App for you. We do not sell it, and we do not use it for advertising or profiling.</p>")
+        s.append("<h2>4. Publishing your book</h2>")
+        s.append(f'<div class="note"><p>{esc(c["public"]["en"])}</p></div>')
+        s.append("<h2>5. Device permissions</h2><dl>")
+        for perm, why in a["permissions"]["en"]:
+            s.append(f"<dt>{esc(perm)}</dt><dd>{esc(why)}</dd>")
+        s.append("</dl>")
+        n = 6
+        if a["has_iap"]:
+            s.append(f"<h2>{n}. In-app purchases</h2>")
+            s.append("<p>The App offers optional subscriptions. Payment is processed entirely by Apple or Google; we never see your payment details. To validate purchases, the App uses RevenueCat, which receives a randomly generated anonymous identifier and purchase receipt information.</p>")
+            n += 1
+        s.append(f"<h2>{n}. Service providers</h2><dl>")
+        for provider, why, url in c["processors"]["en"]:
+            link = f' <a href="{url}">{url}</a>' if url else ""
+            s.append(f"<dt>{esc(provider)}</dt><dd>{esc(why)}{link}</dd>")
+        s.append("</dl>")
+        n += 1
+        s.append(f"<h2>{n}. Analytics, advertising, and tracking</h2>")
+        s.append("<p>The App contains no analytics SDK, no advertising SDK, and no tracking technology. It does not use the Apple advertising identifier (IDFA) and does not display App Tracking Transparency prompts because there is nothing to track.</p>")
+        n += 1
+        s.append(f"<h2>{n}. Data retention and deletion</h2>")
+        s.append("<ul>"
+                 "<li>Data you keep on your device is deleted when you delete the App.</li>"
+                 "<li>You can unpublish your book at any time in the App, which stops the public page from being served.</li>"
+                 "<li>You can delete individual words, chapters, or your whole book in the App at any time.</li>"
+                 f'<li>To delete your account and everything stored with it, email <a href="mailto:{CONTACT}">{CONTACT}</a> from the address on your account. We delete it and confirm when it is done.</li>'
+                 "<li>We retain server data only while your account exists.</li>"
+                 "</ul>")
+        n += 1
+        s.append(f"<h2>{n}. Children's privacy</h2>")
+        s.append("<p>The App is not directed at children under 13, and we do not knowingly collect personal information from them. If you believe a child has created an account, contact us and we will delete it.</p>")
+        n += 1
+        s.append(f"<h2>{n}. Changes to this policy</h2>")
+        s.append("<p>If we change this policy, we will update this page and the effective date above. Material changes will be noted in the App's release notes.</p>")
+        n += 1
+        s.append(f"<h2>{n}. Contact</h2>")
+        s.append(f'<p>For privacy questions, contact <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>')
+        return "\n".join(s)
+    else:
+        s = [f"<p>本プライバシーポリシーは、{esc(OPERATOR['ja'])}が提供する「{esc(name)}」（以下「本アプリ」）における情報の取り扱いを定めるものです。</p>"]
+        s.append('<div class="note"><p><strong>要約:</strong> アカウントなしでも利用でき、その場合あなたが書いた言葉は端末内に留まります。サインインすると、複数の端末で使えるように本がサーバーへ同期されます。本はあなたが公開を選ぶまで非公開で、公開後はURLを知る誰でも閲覧できます。分析SDK・広告SDK・トラッキングはありません。</p></div>')
+        s.append("<h2>1. 端末内に保存されるデータ</h2>")
+        s.append("<p>以下のデータは<strong>端末内にのみ</strong>保存され、開発者に送信されることはありません:</p>")
+        s.append("<ul>" + "".join(f"<li>{esc(x)}</li>" for x in a["local_data"]["ja"]) + "</ul>")
+        s.append("<h2>2. サインインについて</h2>")
+        s.append("<p>アカウントの作成は任意です。作成する場合、選んだ方法に応じて以下の情報を取得します:</p><dl>")
+        for method, why in c["auth"]["ja"]:
+            s.append(f"<dt>{esc(method)}</dt><dd>{esc(why)}</dd>")
+        s.append("</dl>")
+        s.append("<h2>3. サーバーに保存されるデータ</h2>")
+        s.append("<p>サインイン後は、複数の端末で利用できるように、また公開した場合は公開ページに表示するために、以下のデータをデータベースに保存します:</p>")
+        s.append("<ul>" + "".join(f"<li>{esc(x)}</li>" for x in c["server_data"]["ja"]) + "</ul>")
+        s.append("<p>これらのデータは本アプリをあなたに提供する目的にのみ使用します。販売は行わず、広告やプロファイリングにも使用しません。</p>")
+        s.append("<h2>4. 本の公開について</h2>")
+        s.append(f'<div class="note"><p>{esc(c["public"]["ja"])}</p></div>')
+        s.append("<h2>5. 端末の権限</h2><dl>")
+        for perm, why in a["permissions"]["ja"]:
+            s.append(f"<dt>{esc(perm)}</dt><dd>{esc(why)}</dd>")
+        s.append("</dl>")
+        n = 6
+        if a["has_iap"]:
+            s.append(f"<h2>{n}. アプリ内課金</h2>")
+            s.append("<p>本アプリは任意のサブスクリプションを提供します。決済はすべてApple（またはGoogle）が処理し、開発者があなたの決済情報を知ることはありません。購入の検証には RevenueCat を使用しており、ランダムに生成された匿名の識別子と購入レシート情報のみが同社に送信されます。</p>")
+            n += 1
+        s.append(f"<h2>{n}. 委託先・第三者サービス</h2><dl>")
+        for provider, why, url in c["processors"]["ja"]:
+            link = f' <a href="{url}">{url}</a>' if url else ""
+            s.append(f"<dt>{esc(provider)}</dt><dd>{esc(why)}{link}</dd>")
+        s.append("</dl>")
+        n += 1
+        s.append(f"<h2>{n}. 分析・広告・トラッキング</h2>")
+        s.append("<p>本アプリには分析SDK・広告SDK・トラッキング技術は一切含まれていません。広告識別子（IDFA）も使用しないため、App Tracking Transparency の許可ダイアログも表示されません。</p>")
+        n += 1
+        s.append(f"<h2>{n}. データの保持と削除</h2>")
+        s.append("<ul>"
+                 "<li>端末内のデータは、本アプリを削除すると一緒に削除されます。</li>"
+                 "<li>本の公開はアプリからいつでも停止でき、停止すると公開ページの配信も止まります。</li>"
+                 "<li>個々の言葉・章・本そのものは、アプリからいつでも削除できます。</li>"
+                 f'<li>アカウントと、それに紐づくすべてのデータの削除をご希望の場合は、アカウントに登録しているメールアドレスから <a href="mailto:{CONTACT}">{CONTACT}</a> までご連絡ください。削除のうえ完了をご連絡します。</li>'
+                 "<li>サーバー上のデータは、アカウントが存在する間のみ保持します。</li>"
+                 "</ul>")
+        n += 1
+        s.append(f"<h2>{n}. 子どものプライバシー</h2>")
+        s.append("<p>本アプリは13歳未満の子どもを対象としておらず、子どもから意図的に個人情報を収集することはありません。子どもがアカウントを作成したと思われる場合はご連絡ください。削除いたします。</p>")
+        n += 1
+        s.append(f"<h2>{n}. 本ポリシーの変更</h2>")
+        s.append("<p>本ポリシーを変更する場合は、本ページと上記の施行日を更新します。重要な変更は本アプリのリリースノートでお知らせします。</p>")
+        n += 1
+        s.append(f"<h2>{n}. お問い合わせ</h2>")
+        s.append(f'<p>プライバシーに関するお問い合わせは <a href="mailto:{CONTACT}">{CONTACT}</a> までご連絡ください。</p>')
+        return "\n".join(s)
+
+
+def cloud_terms_body(app_id: str, lang: str) -> str:
+    """アカウント・公開ページを持つアプリ用の利用規約。"""
+    a = APPS[app_id]
+    name = a["name"]
+    if lang == "en":
+        s = [f"<p>These Terms of Use (the “Terms”) govern your use of {esc(name)} (the “App”), provided by {esc(OPERATOR['en'])}. By using the App, you agree to these Terms.</p>"]
+        s.append("<h2>1. License</h2>")
+        s.append("<p>We grant you a personal, non-exclusive, non-transferable license to use the App on devices that you own or control, in accordance with these Terms and the app store terms that apply to you.</p>")
+        s.append("<h2>2. Accounts</h2>")
+        s.append("<p>You can use the App without an account. If you create one, you are responsible for the accuracy of the information you provide and for keeping access to your account secure. The App is not intended for children under 13. You may request deletion of your account at any time by emailing us.</p>")
+        s.append("<h2>3. Your content</h2>")
+        s.append("<p>The words you write are yours. We claim no ownership of them. You grant us only the limited permission needed to operate the App: to store your content, to display it back to you across your devices, and — <strong>only while you choose to publish</strong> — to display it on a public page that anyone with the URL can read. This permission ends when you unpublish or delete the content, except for copies that third parties already made while it was public.</p>")
+        s.append("<p>You are responsible for what you write and publish, including that it does not infringe copyright or other rights, and that you have the right to share any information about other people that it contains.</p>")
+        s.append("<h2>4. Publishing</h2>")
+        s.append("<p>Your book is private by default. Publishing makes your profile and the contents of your book readable by anyone with the URL, without signing in, and it may be indexed by search engines. Publish only what you are willing to show publicly. You can unpublish at any time in the App.</p>")
+        s.append("<h2>5. Prohibited conduct</h2>")
+        s.append("<p>You may not reverse engineer, resell, or redistribute the App; interfere with or place an unreasonable load on our servers; access other users' data; use the App in violation of applicable law; or publish content that infringes the rights of others or that is unlawful, defamatory, harassing, or hateful.</p>")
+        n = 6
+        if a["has_iap"]:
+            s.append(f"<h2>{n}. Subscriptions</h2>")
+            s.append("<ul>"
+                     "<li>The App offers optional auto-renewing subscriptions. Prices are shown in the App before purchase.</li>"
+                     "<li>Payment is charged to your Apple Account (or Google account) at confirmation of purchase.</li>"
+                     "<li>Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period.</li>"
+                     "<li>If a free trial is offered, any unused portion is forfeited when you purchase a subscription.</li>"
+                     "<li>You can manage or cancel subscriptions in your device Settings → your name → Subscriptions.</li>"
+                     "<li>Use “Restore Purchases” in the App to restore an active subscription on a new device.</li>"
+                     "</ul>")
+            n += 1
+        s.append(f"<h2>{n}. Suspension and removal</h2>")
+        s.append("<p>We may unpublish content or suspend an account that violates these Terms or applicable law. Where practical we will tell you why, and you can contact us to respond.</p>")
+        n += 1
+        s.append(f"<h2>{n}. Disclaimer</h2>")
+        s.append("<p>The App is provided “as is” without warranties of any kind. To the maximum extent permitted by law, we disclaim all warranties, express or implied, including fitness for a particular purpose and uninterrupted availability of the service.</p>")
+        n += 1
+        s.append(f"<h2>{n}. Limitation of liability</h2>")
+        s.append("<p>To the maximum extent permitted by law, we are not liable for any indirect, incidental, or consequential damages arising from your use of the App, including loss of content. Please keep your own copy of anything important — the App offers export for this purpose. Nothing in these Terms limits liability that cannot be limited under applicable law.</p>")
+        n += 1
+        s.append(f"<h2>{n}. Changes to the service</h2>")
+        s.append("<p>We may change, suspend, or discontinue the App or any part of it. If we discontinue the service entirely, we will give reasonable advance notice in the App or by email so that you can export your content.</p>")
+        n += 1
+        s.append(f"<h2>{n}. Changes</h2>")
+        s.append("<p>We may update these Terms by updating this page and the effective date above. Continued use of the App after a change constitutes acceptance.</p>")
+        n += 1
+        s.append(f"<h2>{n}. Governing law</h2>")
+        s.append("<p>These Terms are governed by the laws of Japan. Any disputes shall be subject to the exclusive jurisdiction of the Tokyo District Court as the court of first instance.</p>")
+        n += 1
+        s.append(f"<h2>{n}. Contact</h2>")
+        s.append(f'<p>Questions about these Terms: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>')
+        return "\n".join(s)
+    else:
+        s = [f"<p>本利用規約（以下「本規約」）は、{esc(OPERATOR['ja'])}が提供する「{esc(name)}」（以下「本アプリ」）の利用条件を定めるものです。本アプリを利用することにより、本規約に同意したものとみなされます。</p>"]
+        s.append("<h2>1. 利用許諾</h2>")
+        s.append("<p>開発者は、本規約および適用されるアプリストアの利用規約に従い、あなたが所有または管理するデバイス上で本アプリを利用する、個人的・非独占的・譲渡不能の権利を許諾します。</p>")
+        s.append("<h2>2. アカウント</h2>")
+        s.append("<p>本アプリはアカウントなしでも利用できます。アカウントを作成する場合、登録情報の正確性と、アカウントへのアクセスを安全に保つことについてはあなたの責任となります。本アプリは13歳未満の方を対象としていません。アカウントの削除は、メールでご連絡いただければいつでも承ります。</p>")
+        s.append("<h2>3. あなたのコンテンツ</h2>")
+        s.append("<p>あなたが書いた言葉はあなたのものです。開発者がその権利を取得することはありません。開発者は、本アプリを提供するために必要な範囲でのみ利用の許諾を受けます。すなわち、コンテンツを保存すること、あなたの各端末に表示すること、そして<strong>あなたが公開を選んでいる間に限り</strong>、URLを知る誰でも閲覧できる公開ページに表示することです。この許諾は、あなたが公開を停止またはコンテンツを削除した時点で終了します（公開中に第三者が取得した複製を除きます）。</p>")
+        s.append("<p>書き込み・公開する内容については、著作権その他の他者の権利を侵害しないこと、および含まれる他人に関する情報を共有する権利があることを含め、あなたの責任となります。</p>")
+        s.append("<h2>4. 公開について</h2>")
+        s.append("<p>本は既定では非公開です。公開すると、プロフィールと本の内容が、URLを知る誰でもサインインせずに閲覧できる状態になり、検索エンジンに登録される可能性もあります。公開してよい内容のみを公開してください。公開はアプリからいつでも停止できます。</p>")
+        s.append("<h2>5. 禁止事項</h2>")
+        s.append("<p>本アプリのリバースエンジニアリング、転売、再配布、サーバーへの妨害行為や過度な負荷をかける行為、他の利用者のデータへのアクセス、法令に違反する利用、および他者の権利を侵害する内容・違法な内容・名誉毀損・ハラスメント・差別的な内容の公開を禁止します。</p>")
+        n = 6
+        if a["has_iap"]:
+            s.append(f"<h2>{n}. サブスクリプション</h2>")
+            s.append("<ul>"
+                     "<li>本アプリは任意の自動更新サブスクリプションを提供します。価格は購入前にアプリ内に表示されます。</li>"
+                     "<li>料金は購入確定時にApple Account（またはGoogleアカウント）に請求されます。</li>"
+                     "<li>現在の期間終了の24時間前までに解約しない限り、サブスクリプションは自動更新されます。</li>"
+                     "<li>無料トライアルが提供されている場合、サブスクリプション購入時に未使用分は失効します。</li>"
+                     "<li>解約・管理は端末の「設定」→ ご自身の名前 →「サブスクリプション」から行えます。</li>"
+                     "<li>機種変更時は、アプリ内の「購入を復元」で有効なサブスクリプションを復元できます。</li>"
+                     "</ul>")
+            n += 1
+        s.append(f"<h2>{n}. 公開停止・アカウントの停止</h2>")
+        s.append("<p>本規約または法令に違反するコンテンツの公開停止、およびアカウントの利用停止を行うことがあります。可能な範囲で理由をお知らせします。異議がある場合はご連絡ください。</p>")
+        n += 1
+        s.append(f"<h2>{n}. 免責事項</h2>")
+        s.append("<p>本アプリは現状有姿で提供され、明示・黙示を問わずいかなる保証もいたしません。サービスが中断なく提供されることも保証しません。</p>")
+        n += 1
+        s.append(f"<h2>{n}. 責任の制限</h2>")
+        s.append("<p>法令で認められる最大限の範囲において、開発者は本アプリの利用から生じる間接損害・付随的損害・結果的損害（コンテンツの喪失を含む）について責任を負いません。大切な内容はご自身でも控えを保管してください（本アプリには書き出し機能があります）。ただし、法令上制限できない責任はこの限りではありません。</p>")
+        n += 1
+        s.append(f"<h2>{n}. サービスの変更・終了</h2>")
+        s.append("<p>開発者は本アプリまたはその一部を変更・停止・終了することがあります。サービスを完全に終了する場合は、コンテンツを書き出せるよう、アプリ内またはメールで相当の事前告知を行います。</p>")
+        n += 1
+        s.append(f"<h2>{n}. 本規約の変更</h2>")
+        s.append("<p>本規約は、本ページと上記の施行日を更新することにより変更できるものとします。変更後に本アプリの利用を継続した場合、変更に同意したものとみなされます。</p>")
+        n += 1
+        s.append(f"<h2>{n}. 準拠法・管轄</h2>")
+        s.append("<p>本規約は日本法に準拠します。本アプリに関する紛争については、東京地方裁判所を第一審の専属的合意管轄裁判所とします。</p>")
+        n += 1
+        s.append(f"<h2>{n}. お問い合わせ</h2>")
+        s.append(f'<p>本規約に関するお問い合わせ: <a href="mailto:{CONTACT}">{CONTACT}</a></p>')
+        return "\n".join(s)
+
+
 def privacy_body(app_id: str, lang: str) -> str:
     a = APPS[app_id]
+    if "cloud" in a:
+        return cloud_privacy_body(app_id, lang)
     name = a["name"]
     if lang == "en":
         s = [f"<p>This Privacy Policy explains how {esc(name)} (the “App”), provided by {esc(OPERATOR['en'])}, handles your information.</p>"]
@@ -351,6 +666,8 @@ def privacy_body(app_id: str, lang: str) -> str:
 
 def terms_body(app_id: str, lang: str) -> str:
     a = APPS[app_id]
+    if "cloud" in a:
+        return cloud_terms_body(app_id, lang)
     name = a["name"]
     if lang == "en":
         s = [f"<p>These Terms of Use (the “Terms”) govern your use of {esc(name)} (the “App”), provided by {esc(OPERATOR['en'])}. By using the App, you agree to these Terms.</p>"]

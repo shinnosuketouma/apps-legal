@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy Policy — パンチライン（punchline100）</title>
+<style>
+:root{--fg:#1a1a1a;--bg:#ffffff;--muted:#666;--line:#e5e5e5;--accent:#D1462F}
+@media(prefers-color-scheme:dark){:root{--fg:#e8e8e8;--bg:#111;--muted:#999;--line:#2a2a2a}}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Segoe UI",sans-serif;color:var(--fg);background:var(--bg);line-height:1.75;font-size:16px}
+.wrap{max-width:720px;margin:0 auto;padding:48px 24px 96px}
+header{margin-bottom:40px}
+.app-badge{display:inline-block;font-weight:700;font-size:14px;letter-spacing:.04em;color:var(--bg);background:var(--fg);border-radius:6px;padding:2px 10px;margin-bottom:16px}
+.accent-bar{height:4px;width:56px;background:var(--accent);border-radius:2px;margin:12px 0 0}
+h1{font-size:28px;line-height:1.3;font-weight:700}
+h2{font-size:19px;font-weight:700;margin:40px 0 12px;padding-top:24px;border-top:1px solid var(--line)}
+p,li{color:var(--fg)}
+ul{padding-left:1.4em;margin:8px 0}
+.meta{color:var(--muted);font-size:14px;margin-top:8px}
+.lang{float:right;font-size:14px}
+.lang a{color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+.lang a:hover{color:var(--fg)}
+a{color:inherit}
+.note{background:color-mix(in srgb,var(--accent) 12%,var(--bg));border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer nav a{margin-right:16px}
+dt{font-weight:700;margin-top:16px}
+dd{margin-left:0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="lang"><a href="ja/">日本語</a></div>
+<div class="app-badge">パンチライン（punchline100）</div>
+<h1>Privacy Policy</h1>
+<div class="accent-bar"></div>
+<p class="meta">Effective date: August 1, 2026</p>
+</header>
+<p>This Privacy Policy explains how パンチライン（punchline100） (the “App”), provided by fromm (individual developer), handles your information.</p>
+<div class="note"><p><strong>Summary:</strong> you can use the App without an account, and what you write stays on your device. If you sign in, your book is synced to our server so you can use it across devices. Your book is private until you choose to publish it — and once published, it is readable by anyone with the URL. There is no analytics SDK, no advertising SDK, and no tracking.</p></div>
+<h2>1. Data stored on your device</h2>
+<p>The following data is stored <strong>only on your device</strong> and is not transmitted to us:</p>
+<ul><li>Words you write before signing in, and editor drafts in progress (kept on your device until you sign in and merge them)</li><li>Your sign-in session token (stored in the device keychain / secure storage)</li><li>App settings such as theme and notification preferences</li></ul>
+<h2>2. Signing in</h2>
+<p>An account is optional. If you create one, we receive the following depending on the method you choose:</p><dl>
+<dt>Sign in with Apple</dt><dd>We receive an Apple-issued user identifier and the email address you choose to share (this may be Apple's private relay address). We never receive your Apple Account password.</dd>
+<dt>Sign in with Google</dt><dd>We receive your Google account's user identifier and email address. We never receive your Google password.</dd>
+<dt>Email (one-time code)</dt><dd>We receive the email address you enter and send a one-time sign-in code to it. There is no password to store.</dd>
+</dl>
+<h2>3. Data stored on our server</h2>
+<p>Once you are signed in, the following is stored in our database so that it is available on your devices and, if you publish, on your public page:</p>
+<ul><li>Your account identifier and email address</li><li>Your profile: username (used in your public page URL), display name, tagline, and an avatar image URL if you enter one</li><li>Your book: title, subtitle, cover theme, and whether it is published</li><li>Your chapters and the words (title and body text) you write</li></ul>
+<p>We use this data only to operate the App for you. We do not sell it, and we do not use it for advertising or profiling.</p>
+<h2>4. Publishing your book</h2>
+<div class="note"><p>Your book is private by default. When you choose to publish it, your profile (username, display name, tagline, avatar) and the contents of your book become readable by anyone who has the URL, without signing in. Public pages may be indexed by search engines and copied or archived by others. Only publish what you are comfortable showing the world, and do not include information you want to keep private. You can unpublish at any time in the app, but we cannot recall copies that others have already made.</p></div>
+<h2>5. Device permissions</h2><dl>
+<dt>Photo Library (save only)</dt><dd>Used only when you choose to save a card image to your photo library.</dd>
+<dt>Notifications</dt><dd>Used only for local reminders you schedule (a weekly writing nudge, and a free-trial reminder). No push notifications are sent from a server.</dd>
+<dt>Clipboard</dt><dd>Used only when you copy or paste text yourself, for example copying your public page URL. Clipboard contents are never transmitted.</dd>
+</dl>
+<h2>6. In-app purchases</h2>
+<p>The App offers optional subscriptions. Payment is processed entirely by Apple or Google; we never see your payment details. To validate purchases, the App uses RevenueCat, which receives a randomly generated anonymous identifier and purchase receipt information.</p>
+<h2>7. Service providers</h2><dl>
+<dt>Supabase</dt><dd>Hosts the database and authentication for the App. Your account and book data are stored on Supabase's infrastructure. <a href="https://supabase.com/privacy">https://supabase.com/privacy</a></dd>
+<dt>RevenueCat</dt><dd>Validates in-app purchases. Receives a randomly generated anonymous identifier and purchase receipt information. <a href="https://www.revenuecat.com/privacy">https://www.revenuecat.com/privacy</a></dd>
+<dt>Apple / Google</dt><dd>Process sign-in and payment. We never receive your password or payment details.</dd>
+</dl>
+<h2>8. Analytics, advertising, and tracking</h2>
+<p>The App contains no analytics SDK, no advertising SDK, and no tracking technology. It does not use the Apple advertising identifier (IDFA) and does not display App Tracking Transparency prompts because there is nothing to track.</p>
+<h2>9. Data retention and deletion</h2>
+<ul><li>Data you keep on your device is deleted when you delete the App.</li><li>You can unpublish your book at any time in the App, which stops the public page from being served.</li><li>You can delete individual words, chapters, or your whole book in the App at any time.</li><li>To delete your account and everything stored with it, email <a href="mailto:support@fromm.love">support@fromm.love</a> from the address on your account. We delete it and confirm when it is done.</li><li>We retain server data only while your account exists.</li></ul>
+<h2>10. Children's privacy</h2>
+<p>The App is not directed at children under 13, and we do not knowingly collect personal information from them. If you believe a child has created an account, contact us and we will delete it.</p>
+<h2>11. Changes to this policy</h2>
+<p>If we change this policy, we will update this page and the effective date above. Material changes will be noted in the App's release notes.</p>
+<h2>12. Contact</h2>
+<p>For privacy questions, contact <a href="mailto:support@fromm.love">support@fromm.love</a>.</p>
+<footer>
+<nav><a href="../privacy/">Privacy Policy</a> <a href="../terms/">Terms of Use</a> <a href="../support/">Support</a></nav>
+<p style="margin-top:12px">パンチライン（punchline100） — fromm (individual developer)<br>
+<a href="mailto:support@fromm.love">support@fromm.love</a></p>
+</footer>
+</div>
+</body>
+</html>
