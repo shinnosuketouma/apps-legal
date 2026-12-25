@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """apps-legal 静的ページジェネレータ。
 
-5アプリ × (privacy / terms / support) × (en / ja) + index.html を生成する。
+6アプリ × (privacy / terms / support) × (en / ja) + index.html を生成する。
 内容は各アプリの実際の依存関係（package.json / app.json 確認済み）から導出:
   - 全アプリ: 分析SDK・広告SDK・トラッキングSDKなし。
   - mindset / mybody / popcorn / punchline: アカウントなし・データは端末内のみ（ローカル型）
   - punchline100: Supabase によるアカウント・サーバー保存・公開ページあり（クラウド型）。
     APPS に "cloud" キーを持つアプリは cloud_privacy_body / cloud_terms_body を使う。
-  - mindset / mybody / popcorn / punchline100: RevenueCat によるサブスクリプション課金あり
+  - ps: Supabase にメモ・写真・手紙などを保存し、手紙の生成のために AI 事業者へメモを送る。本文は PS_PRIVACY / PS_TERMS に書く。
+    事実の元はアプリのリポジトリ ps の docs/spec/03-data.md と supabase/functions
+  - mindset / mybody / popcorn / punchline100 / ps: RevenueCat によるサブスクリプション課金あり
   - punchline: 課金なし（2026-08 時点で未実装のため記載しない）
 再生成: python3 scripts/generate.py
 """
@@ -298,6 +300,37 @@ APPS = {
             ],
         },
     },
+    "ps": {
+        "name": "P.S.",
+        "accent": "#A33B2E",
+        "effective": {"en": "December 26, 2026", "ja": "2026年12月26日"},
+        "tagline": {
+            "en": "Write a note at night, and a letter that accepts you just as you are arrives in the morning.",
+            "ja": "夜にメモを書くと、翌朝、そのままのあなたを肯定する手紙が届く日記アプリ。",
+        },
+        "faq": {
+            "en": [
+                ("Do I need an account?", "No. You can start writing right away. If you connect your Apple Account from My Page → Link account, your notes and letters can be carried over to a new device."),
+                ("Will my notes come back on a new device?", "Yes, if you connected your Apple Account on the old device. Connect the same account on the new one. If you never connected an account, notes and letters cannot be brought back; only Premium can be restored."),
+                ("Who writes the letters?", "An AI service writes them from the notes you wrote. This is a Premium feature. Letters are not medical or professional advice."),
+                ("A letter did not arrive this morning.", "A letter is written only when you are a Premium member and wrote a note since the previous cutoff (4:00 AM in your time zone). It can also be delayed or skipped when something goes wrong on our side."),
+                ("How do I cancel my subscription?", "Subscriptions are managed by the store. On iPhone, open Settings → your name → Subscriptions → P.S. → Cancel. You can also open the same screen from the bottom of My Page. Deleting your account does not cancel the subscription."),
+                ("How do I restore a purchase?", "On the Premium screen, tap “Restore purchases” while signed in to the store with the same account you purchased with."),
+                ("How do I delete my data?", "My Page → Delete account. Your notes, photos, letters, partners, and settings are deleted and cannot be recovered."),
+                ("I forgot my passcode.", "Start from the lock screen and verify with your device's own passcode, Face ID, or your connected Apple Account."),
+            ],
+            "ja": [
+                ("アカウントは必要ですか？", "いいえ。すぐに書き始められます。マイページの「アカウント連携」で Apple Account と連携すると、機種を変えてもメモと手紙を引き継げます。"),
+                ("機種変更でメモは引き継げますか？", "前の端末で Apple Account と連携していれば引き継げます。新しい端末で同じアカウントと連携してください。連携していなかった場合、メモと手紙は戻せません（Premium だけは「購入を復元」で戻せます）。"),
+                ("手紙は誰が書いていますか？", "あなたが書いたメモをもとに、AI が書いています。Premium の機能です。手紙は、医療や専門家の助言ではありません。"),
+                ("今朝、手紙が届きませんでした。", "手紙が届くのは、Premium の方が、前回の締め切り（あなたの地域の午前4時）のあとにメモを書いたときです。不具合などで遅れることや、届かないこともあります。"),
+                ("サブスクリプションの解約方法は？", "サブスクリプションはストアが管理しています。iPhone では「設定」→ ご自身の名前 →「サブスクリプション」→ P.S. →「キャンセル」から解約できます。マイページの下の「プランの解約・変更」からも開けます。アカウントを削除しても、サブスクリプションは解約されません。"),
+                ("購入の復元方法は？", "購入したときと同じアカウントでストアにサインインした状態で、Premium の画面の「購入を復元」をタップしてください。"),
+                ("データを削除するには？", "マイページの「アカウントを削除」から削除できます。メモ・写真・手紙・パートナー・設定が消え、元に戻せません。"),
+                ("パスコードを忘れました。", "ロックの画面から、端末のパスコードや Face ID、または連携した Apple Account で本人確認をすると解除できます。"),
+            ],
+        },
+    },
 }
 
 CSS = """
@@ -368,7 +401,7 @@ def page(app_id: str, kind: str, lang: str, title: str, body: str) -> str:
 <div class="app-badge">{esc(a['name'])}</div>
 <h1>{esc(title)}</h1>
 <div class="accent-bar"></div>
-<p class="meta">{updated}: {EFFECTIVE[lang]}</p>
+<p class="meta">{updated}: {a.get("effective", EFFECTIVE)[lang]}</p>
 </header>
 {body}
 <footer>
@@ -593,8 +626,211 @@ def cloud_terms_body(app_id: str, lang: str) -> str:
         return "\n".join(s)
 
 
+# P.S. の本文。(見出し, 本文の HTML) の並び。見出しの番号は自動で付く。先頭の見出しなしの項目は前書き
+def ps_sections(sections: list[tuple[str, str]]) -> str:
+    out = []
+    n = 0
+    for heading, body in sections:
+        if heading:
+            n += 1
+            out.append(f"<h2>{n}. {esc(heading)}</h2>")
+        out.append(body)
+    return "\n".join(out)
+
+
+PS_MAIL = f'<a href="mailto:{CONTACT}">{CONTACT}</a>'
+
+PS_PRIVACY = {
+    "ja": [
+        ("", f"""<p>本プライバシーポリシーは、{OPERATOR['ja']}が提供する「P.S.」（以下「本アプリ」）における情報の取り扱いを定めるものです。</p>
+<div class="note"><p><strong>要約:</strong> あなたが書いたメモは、機種変更で引き継いだり手紙を届けたりするために、端末と私たちのサーバーに保存されます。Premium で手紙を受け取る場合、メモの本文は手紙を書くために AI の事業者（Anthropic）へ送られます。メモや手紙がほかの利用者に見えることはありません。広告・利用状況の分析・トラッキングはありません。</p></div>"""),
+        ("取得する情報", """<p>本アプリのサーバーに、次の情報を保存します。</p>
+<dl>
+<dt>あなたが書いた物・作った物</dt><dd>メモの本文と日時、メモに添えた写真、手紙の宛名に使う名前、あなたが作ったパートナー（名前・特徴・自由記述）、オリジナルテーマ</dd>
+<dt>届いた手紙</dt><dd>手紙の本文と追伸、書いたパートナーの名前、お気に入り、読んだ日時</dd>
+<dt>設定</dt><dd>表示言語、タイムゾーン、テーマ、フォント、選んだパートナー、振り返りの通知の時刻と文</dd>
+<dt>アカウント</dt><dd>自動で作られる匿名の利用者番号。アカウント連携をした場合は、Apple から受け取る識別子とメールアドレス（非公開を選んだ場合は Apple が作る転送用のアドレス）</dd>
+<dt>購入</dt><dd>Premium かどうか、有効期限、購入の確認に使う識別子。クレジットカードなどの決済情報は、私たちには届きません</dd>
+<dt>通知の宛先</dt><dd>手紙の通知を許可した場合の、端末への通知の送り先（トークン）と OS の種類</dd>
+<dt>お問い合わせ</dt><dd>アプリから送った件名・内容・返信先のメールアドレスと、アプリの版・機種・OS・表示言語</dd>
+<dt>接続の記録</dt><dd>サーバーに接続したときの IP アドレスや日時など（下の委託先のサーバーに自動で残ります）</dd>
+</dl>
+<p>メモ・手紙・設定・写真は、通信がなくても使えるように端末の中にも保存されます。端末のバックアップ（iCloud など）を使っている場合は、その中にも含まれます。</p>
+<p>パスコードは端末の中にだけ保存され、私たちには送られません。Face ID や指紋の情報は OS が扱い、本アプリは確認の結果だけを受け取ります。</p>"""),
+        ("使う目的", """<ul>
+<li>メモ・手紙・設定を保存し、あなたの端末に表示するため</li>
+<li>手紙を書いて届けるため、通知を送るため</li>
+<li>Premium の購入を確認するため</li>
+<li>お問い合わせに答え、不具合を調べて直すため</li>
+<li>不正な利用や障害を防ぐため</li>
+</ul>
+<p>情報を販売することはありません。広告やプロファイリングにも使いません。</p>"""),
+        ("手紙と AI について", """<div class="note"><p>Premium の方がメモを書くと、翌朝の手紙を書くために、次の情報を AI の事業者 <strong>Anthropic</strong>（米国）へ自動で送ります。</p>
+<ul>
+<li>対象の期間に書いたメモの本文と日時</li>
+<li>手紙の宛名（名前）</li>
+<li>パートナーの設定（あなたが作ったパートナーの特徴と自由記述を含む）</li>
+<li>表示言語</li>
+</ul></div>
+<p>写真、メールアドレス、利用者番号は送りません。Premium でない方のメモは送りません。</p>
+<p>Anthropic の商用の規約では、送った内容は AI の学習に使われないことになっています。手紙は、AI がメモをもとに自動で書いた文章です。</p>
+<p>メモには、ほかの人の個人情報や、AI の事業者に送られて困る内容を書かないようにしてください。</p>"""),
+        ("委託先と外部のサービス", """<p>本アプリを動かすために、次の事業者のサービスを使います。それぞれ、書いてある目的に必要な情報だけを扱います。</p>
+<dl>
+<dt>Supabase</dt><dd>データベース、写真の保存、ログイン。<a href="https://supabase.com/privacy">https://supabase.com/privacy</a></dd>
+<dt>Anthropic</dt><dd>手紙の作成（前の項目のとおり）。<a href="https://www.anthropic.com/legal/privacy">https://www.anthropic.com/legal/privacy</a></dd>
+<dt>RevenueCat</dt><dd>購入の確認。利用者番号と購入の情報を扱います。<a href="https://www.revenuecat.com/privacy">https://www.revenuecat.com/privacy</a></dd>
+<dt>Expo</dt><dd>手紙の通知の送信と、アプリの更新の配信。通知の文に、メモや手紙の内容は入りません。<a href="https://expo.dev/privacy">https://expo.dev/privacy</a></dd>
+<dt>Resend</dt><dd>お問い合わせを運営者へ届けるメールの送信。<a href="https://resend.com/legal/privacy-policy">https://resend.com/legal/privacy-policy</a></dd>
+<dt>jsDelivr</dt><dd>Premium のフォントの配信。フォントを取るときに、IP アドレスが伝わります。<a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net</a></dd>
+<dt>Apple・Google</dt><dd>アカウント連携（Apple）、決済、通知の配信</dd>
+</dl>
+<p>これらの事業者には、米国など日本の外で情報を扱う事業者が含まれます。</p>
+<p>上の場合と、法令にもとづく場合を除いて、あなたの同意なく情報を第三者に渡すことはありません。</p>"""),
+        ("端末の権限", """<dl>
+<dt>カメラ・写真</dt><dd>メモに写真を添えるとき、写真やシェア用の画像を端末に保存するときだけ使います。</dd>
+<dt>通知</dt><dd>振り返りの通知（端末の中だけで動きます）と、手紙が届いた通知に使います。</dd>
+<dt>Face ID・指紋</dt><dd>パスコードの代わりにロックを解除するために使います。</dd>
+</dl>"""),
+        ("分析・広告・トラッキング", "<p>本アプリには、利用状況の分析、広告、トラッキングの仕組みは入っていません。広告識別子（IDFA）も使いません。</p>"),
+        ("保存する期間と削除", f"""<ul>
+<li>メモはアプリの中で消せます。消すと、サーバーからもすぐに消えます。そのメモをもとに書かれた手紙は残ります。</li>
+<li>マイページの「アカウントを削除」で、メモ・写真・手紙・パートナー・設定をサーバーと端末から消せます。元に戻すことはできません。</li>
+<li>アカウント連携をしていない方がログアウトしたときも、同じようにサーバーのデータを消します。</li>
+<li>アプリを端末から消しただけでは、サーバーのデータは消えません。先に「アカウントを削除」を行ってください。</li>
+<li>お問い合わせは、受け取ってから1年で消します。アカウントを削除した場合は、利用者番号との結び付きだけを外し、返信のために1年まで残します。メールで受け取った控えは、対応に必要な間だけ残します。</li>
+<li>手紙を作った処理の記録（日時や成否。本文は含みません）は、90日で消します。</li>
+</ul>
+<p>自分の情報の開示・訂正・削除などを求める場合は、{PS_MAIL} までご連絡ください。ご本人であることを確かめたうえで対応します。</p>"""),
+        ("安全のための対策", "<p>通信は暗号化し、サーバーのデータは本人だけが読めるように制限しています。メモや手紙の本文を、動作の記録（ログ）に残しません。運営者は、お問い合わせへの対応や障害の復旧に必要な場合を除き、メモや手紙の内容を見ません。</p>"),
+        ("子どものプライバシー", "<p>本アプリは13歳未満の方を対象としていません。13歳未満の方の情報を取得したと分かった場合は、削除します。</p>"),
+        ("本ポリシーの変更", "<p>本ポリシーを変更する場合は、本ページと上記の施行日を更新します。重要な変更は、アプリの中かリリースノートでお知らせします。</p>"),
+        ("お問い合わせ", f"<p>アプリのマイページの「お問い合わせ」か、{PS_MAIL} までご連絡ください。</p>"),
+    ],
+    "en": [
+        ("", f"""<p>This Privacy Policy explains how P.S. (the “App”), provided by {OPERATOR['en']}, handles your information.</p>
+<div class="note"><p><strong>Summary:</strong> The notes you write are stored on your device and on our server, so that they can move to a new device and so that letters can be delivered. If you receive letters with Premium, the text of your notes is sent to an AI provider (Anthropic) to write them. Your notes and letters are never visible to other users. There is no advertising, no usage analytics, and no tracking.</p></div>"""),
+        ("Information we collect", """<p>We store the following on our server.</p>
+<dl>
+<dt>What you write and create</dt><dd>The text and time of your notes, photos you attach, the name your letters are addressed to, partners you create (name, traits, free text), and original themes</dd>
+<dt>Letters you receive</dt><dd>The text and postscript, the name of the partner who wrote it, favorites, and when you read it</dd>
+<dt>Settings</dt><dd>Display language, time zone, theme, font, chosen partner, and the time and text of your reminders</dd>
+<dt>Account</dt><dd>An anonymous user ID created automatically. If you connect an account, the identifier and email address we receive from Apple (a relay address if you choose to hide yours)</dd>
+<dt>Purchases</dt><dd>Whether you have Premium, its expiry date, and an identifier used to verify it. We never receive your card or other payment details</dd>
+<dt>Notification address</dt><dd>If you allow letter notifications, the push token and OS type of your device</dd>
+<dt>Inquiries</dt><dd>The subject, message, and reply-to email you send from the App, with your app version, device model, OS version, and display language</dd>
+<dt>Connection records</dt><dd>Your IP address, the time of access, and similar data, recorded automatically by the servers of the providers listed below</dd>
+</dl>
+<p>Notes, letters, settings, and photos are also stored on your device so that the App works offline. If you use device backups such as iCloud, they are included there.</p>
+<p>Your passcode is stored only on your device and is never sent to us. Face ID and fingerprint data are handled by the OS; the App only receives the result.</p>"""),
+        ("How we use it", """<ul>
+<li>To store your notes, letters, and settings and show them on your devices</li>
+<li>To write and deliver letters, and to send notifications</li>
+<li>To verify Premium purchases</li>
+<li>To answer inquiries and to investigate and fix problems</li>
+<li>To prevent abuse and outages</li>
+</ul>
+<p>We do not sell your information, and we do not use it for advertising or profiling.</p>"""),
+        ("Letters and AI", """<div class="note"><p>When a Premium member writes a note, the following is sent automatically to the AI provider <strong>Anthropic</strong> (United States) to write the next morning's letter.</p>
+<ul>
+<li>The text and time of the notes written in the relevant period</li>
+<li>The name the letter is addressed to</li>
+<li>Your partner's settings (including the traits and free text of a partner you created)</li>
+<li>Your display language</li>
+</ul></div>
+<p>Photos, your email address, and your user ID are not sent. Notes of people without Premium are not sent.</p>
+<p>Under Anthropic's commercial terms, what we send is not used to train AI models. Letters are written automatically by AI based on your notes.</p>
+<p>Please do not write other people's personal information, or anything you would not want sent to an AI provider, in your notes.</p>"""),
+        ("Service providers", """<p>We use the following services to run the App. Each handles only the information needed for the purpose described.</p>
+<dl>
+<dt>Supabase</dt><dd>Database, photo storage, and sign-in. <a href="https://supabase.com/privacy">https://supabase.com/privacy</a></dd>
+<dt>Anthropic</dt><dd>Writing letters, as described above. <a href="https://www.anthropic.com/legal/privacy">https://www.anthropic.com/legal/privacy</a></dd>
+<dt>RevenueCat</dt><dd>Verifying purchases, using your user ID and purchase information. <a href="https://www.revenuecat.com/privacy">https://www.revenuecat.com/privacy</a></dd>
+<dt>Expo</dt><dd>Sending letter notifications and delivering app updates. Notifications never contain the content of notes or letters. <a href="https://expo.dev/privacy">https://expo.dev/privacy</a></dd>
+<dt>Resend</dt><dd>Sending the email that delivers your inquiry to us. <a href="https://resend.com/legal/privacy-policy">https://resend.com/legal/privacy-policy</a></dd>
+<dt>jsDelivr</dt><dd>Delivering Premium fonts. Your IP address is visible to it when a font is downloaded. <a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net</a></dd>
+<dt>Apple and Google</dt><dd>Account linking (Apple), payment, and delivery of notifications</dd>
+</dl>
+<p>Some of these providers handle information outside Japan, including in the United States.</p>
+<p>Except as described above or as required by law, we do not provide your information to third parties without your consent.</p>"""),
+        ("Device permissions", """<dl>
+<dt>Camera and photos</dt><dd>Used only when you attach a photo to a note, or save a photo or share image to your device.</dd>
+<dt>Notifications</dt><dd>Used for reminders (which run only on your device) and to tell you that a letter has arrived.</dd>
+<dt>Face ID and fingerprint</dt><dd>Used to unlock the App instead of the passcode.</dd>
+</dl>"""),
+        ("Analytics, advertising, and tracking", "<p>The App contains no usage analytics, no advertising, and no tracking technology. It does not use the advertising identifier (IDFA).</p>"),
+        ("Retention and deletion", f"""<ul>
+<li>You can delete notes in the App. They are removed from our server right away. Letters already written from a deleted note remain.</li>
+<li>My Page → Delete account removes your notes, photos, letters, partners, and settings from our server and your device. This cannot be undone.</li>
+<li>If you log out without having connected an account, your data on our server is deleted in the same way.</li>
+<li>Removing the App from your device does not delete the data on our server. Please use “Delete account” first.</li>
+<li>Inquiries are deleted one year after we receive them. If you delete your account, we remove the link to your user ID and keep the inquiry for up to one year so that we can reply. Copies received by email are kept only as long as needed to respond.</li>
+<li>Records of letter processing (times and results, without any text) are deleted after 90 days.</li>
+</ul>
+<p>To request access to, correction of, or deletion of your information, contact {PS_MAIL}. We will respond after confirming your identity.</p>"""),
+        ("Security", "<p>Communication is encrypted, and data on our server is restricted so that only you can read it. We do not record the text of notes or letters in logs. We do not look at the content of your notes or letters except where necessary to answer your inquiry or recover from a failure.</p>"),
+        ("Children's privacy", "<p>The App is not directed at children under 13. If we learn that we have collected information from a child under 13, we will delete it.</p>"),
+        ("Changes to this policy", "<p>If we change this policy, we will update this page and the effective date above. Material changes will be announced in the App or its release notes.</p>"),
+        ("Contact", f"<p>Use “Contact us” on My Page in the App, or email {PS_MAIL}.</p>"),
+    ],
+}
+
+PS_TERMS = {
+    "ja": [
+        ("", f"<p>本利用規約（以下「本規約」）は、{OPERATOR['ja']}が提供する「P.S.」（以下「本アプリ」）の利用条件を定めるものです。本アプリを利用することにより、本規約に同意したものとみなされます。</p>"),
+        ("利用許諾", "<p>開発者は、本規約および適用されるアプリストアの利用規約に従い、あなたが所有または管理するデバイス上で本アプリを利用する、個人的・非独占的・譲渡不能の権利を許諾します。</p>"),
+        ("アカウント", "<p>本アプリは登録なしで利用できます。アカウント連携をしていない場合、機種変更・アプリの削除・ログアウトのあとに、メモや手紙を戻すことはできません。連携したアカウントとパスコードの管理は、あなたの責任となります。本アプリは13歳未満の方を対象としていません。</p>"),
+        ("あなたのコンテンツ", '<p>あなたが書いたメモや添えた写真は、あなたのものです。開発者がその権利を取得することはありません。開発者は、本アプリを提供するために必要な範囲（保存、あなたの端末への表示、手紙の作成のための AI 事業者への送信）でのみ取り扱います。詳しくは<a href="../../privacy/ja/">プライバシーポリシー</a>をご覧ください。</p>\n<p>書く内容やシェアする画像が、他者の権利を侵害しないことについては、あなたの責任となります。</p>'),
+        ("手紙について", '<div class="note"><p>手紙は、あなたのメモをもとに AI が自動で書いた文章です。人が書いた物ではなく、内容が正しいことや、あなたの状況に合うことは保証しません。</p><p>本アプリは医療・心理療法・緊急時の支援を提供するものではありません。心や体のことで困っているときは、医療機関や専門の相談窓口にご相談ください。緊急のときは、お住まいの地域の緊急通報先へ連絡してください。</p></div>\n<p>手紙は、メモが無い日や不具合があったときには届きません。届く時刻が遅れることもあります。届いた手紙は、個人的な範囲で自由にお使いいただけます。</p>'),
+        ("サブスクリプション（Premium）", """<ul>
+<li>本アプリは任意の自動更新サブスクリプションを提供します。内容・期間・価格は、購入前にアプリ内に表示されます。</li>
+<li>料金は購入確定時に Apple Account（または Google アカウント）に請求されます。</li>
+<li>現在の期間が終わる24時間前までに解約しない限り、サブスクリプションは自動で更新されます。</li>
+<li>無料トライアルがある場合、期間が終わると有料の期間が自動で始まります。トライアル中に購入した場合、残りの期間は失効します。</li>
+<li>解約・管理は、端末の「設定」→ ご自身の名前 →「サブスクリプション」か、マイページの「プランの解約・変更」から行えます。アプリやアカウントを削除しても、解約されません。</li>
+<li>機種変更のときは、「購入を復元」で有効なサブスクリプションを戻せます。</li>
+<li>返金は、各ストアの決まりに従います。</li>
+<li>Premium が終わると、届いた手紙は読めなくなり、限定のテーマ・フォントなどは使えなくなります。データは消えず、再開すると元に戻ります。</li>
+</ul>"""),
+        ("禁止事項", "<p>本アプリのリバースエンジニアリング、転売、再配布、サーバーへの妨害行為や過度な負荷をかける行為、他の利用者のデータへのアクセス、法令に違反する利用、および他者の権利を侵害する利用を禁止します。これらに当たる場合、利用を制限することがあります。</p>"),
+        ("免責事項", "<p>本アプリは現状有姿で提供され、明示・黙示を問わずいかなる保証もいたしません。サービスが中断なく提供されることも保証しません。</p>"),
+        ("責任の制限", "<p>法令で認められる最大限の範囲において、開発者は本アプリの利用から生じる間接損害・付随的損害・結果的損害（メモや手紙の喪失を含む）について責任を負いません。大切な内容は、ご自身でも控えを保管してください。ただし、開発者の故意または重大な過失による場合など、法令上制限できない責任はこの限りではありません。</p>"),
+        ("サービスの変更・終了", "<p>開発者は本アプリまたはその一部を変更・停止・終了することがあります。サービスを完全に終了する場合は、メモを控えられるよう、アプリ内などで相当の事前告知を行います。</p>"),
+        ("本規約の変更", "<p>本規約は、本ページと上記の施行日を更新することにより変更できるものとします。重要な変更は、アプリの中かリリースノートで事前にお知らせします。変更後に本アプリの利用を継続した場合、変更に同意したものとみなされます。</p>"),
+        ("準拠法・管轄", "<p>本規約は日本法に準拠します。本アプリに関する紛争については、東京地方裁判所を第一審の専属的合意管轄裁判所とします。</p>"),
+        ("お問い合わせ", f"<p>本規約に関するお問い合わせ: アプリのマイページの「お問い合わせ」、または {PS_MAIL}</p>"),
+    ],
+    "en": [
+        ("", f"<p>These Terms of Use (the “Terms”) govern your use of P.S. (the “App”), provided by {OPERATOR['en']}. By using the App, you agree to these Terms.</p>"),
+        ("License", "<p>We grant you a personal, non-exclusive, non-transferable license to use the App on devices that you own or control, in accordance with these Terms and the app store terms that apply to you.</p>"),
+        ("Accounts", "<p>You can use the App without registering. If you have not connected an account, your notes and letters cannot be recovered after you change devices, delete the App, or log out. You are responsible for managing your connected account and your passcode. The App is not intended for children under 13.</p>"),
+        ("Your content", '<p>The notes you write and the photos you attach are yours. We claim no ownership of them. We handle them only as needed to provide the App: storing them, showing them on your devices, and sending notes to an AI provider to write letters. See the <a href="../privacy/">Privacy Policy</a> for details.</p>\n<p>You are responsible for ensuring that what you write and the images you share do not infringe the rights of others.</p>'),
+        ("Letters", '<div class="note"><p>Letters are written automatically by AI based on your notes. They are not written by a person, and we do not guarantee that they are accurate or suited to your situation.</p><p>The App does not provide medical care, psychotherapy, or emergency support. If you are struggling with your mental or physical health, please contact a medical institution or a professional support line. In an emergency, contact your local emergency number.</p></div>\n<p>No letter arrives on days without notes or when a failure occurs, and delivery may be delayed. You may freely use the letters you receive for personal purposes.</p>'),
+        ("Subscriptions (Premium)", """<ul>
+<li>The App offers optional auto-renewing subscriptions. The features, period, and price are shown in the App before purchase.</li>
+<li>Payment is charged to your Apple Account (or Google account) at confirmation of purchase.</li>
+<li>Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period.</li>
+<li>If a free trial is offered, a paid period begins automatically when it ends. Any unused portion is forfeited if you purchase during the trial.</li>
+<li>You can manage or cancel in your device Settings → your name → Subscriptions, or from the bottom of My Page. Deleting the App or your account does not cancel a subscription.</li>
+<li>Use “Restore purchases” to restore an active subscription on a new device.</li>
+<li>Refunds follow the rules of each store.</li>
+<li>When Premium ends, letters you received can no longer be read, and Premium themes, fonts, and other features become unavailable. The data is not deleted and returns when you resubscribe.</li>
+</ul>"""),
+        ("Prohibited conduct", "<p>You may not reverse engineer, resell, or redistribute the App; interfere with or place an unreasonable load on our servers; access other users' data; use the App in violation of applicable law; or infringe the rights of others. We may restrict your use if you do so.</p>"),
+        ("Disclaimer", "<p>The App is provided “as is” without warranties of any kind. To the maximum extent permitted by law, we disclaim all warranties, express or implied, including fitness for a particular purpose and uninterrupted availability of the service.</p>"),
+        ("Limitation of liability", "<p>To the maximum extent permitted by law, we are not liable for any indirect, incidental, or consequential damages arising from your use of the App, including loss of notes or letters. Please keep your own copy of anything important. Nothing in these Terms limits liability that cannot be limited under applicable law, such as liability for our willful misconduct or gross negligence.</p>"),
+        ("Changes to the service", "<p>We may change, suspend, or discontinue the App or any part of it. If we discontinue the service entirely, we will give reasonable advance notice in the App or by similar means so that you can keep a copy of your notes.</p>"),
+        ("Changes to these Terms", "<p>We may update these Terms by updating this page and the effective date above. Material changes will be announced in advance in the App or its release notes. Continued use of the App after a change constitutes acceptance.</p>"),
+        ("Governing law", "<p>These Terms are governed by the laws of Japan. Any disputes shall be subject to the exclusive jurisdiction of the Tokyo District Court as the court of first instance.</p>"),
+        ("Contact", f"<p>Questions about these Terms: use “Contact us” on My Page in the App, or email {PS_MAIL}.</p>"),
+    ],
+}
+
+
 def privacy_body(app_id: str, lang: str) -> str:
     a = APPS[app_id]
+    if app_id == "ps":
+        return ps_sections(PS_PRIVACY[lang])
     if "cloud" in a:
         return cloud_privacy_body(app_id, lang)
     name = a["name"]
@@ -666,6 +902,8 @@ def privacy_body(app_id: str, lang: str) -> str:
 
 def terms_body(app_id: str, lang: str) -> str:
     a = APPS[app_id]
+    if app_id == "ps":
+        return ps_sections(PS_TERMS[lang])
     if "cloud" in a:
         return cloud_terms_body(app_id, lang)
     name = a["name"]
