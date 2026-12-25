@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE_URL = "https://shinnosuketouma.github.io/apps-legal"
 CONTACT = "support@fromm.love"
 EFFECTIVE = {"en": "August 1, 2026", "ja": "2026年8月1日"}
-OPERATOR = {"en": "fromm (individual developer)", "ja": "fromm（個人開発者）"}
+OPERATOR = {"en": "Fromm Inc. (株式会社Fromm)", "ja": "株式会社Fromm"}
 
 APPS = {
     "mindset": {
@@ -1041,7 +1041,7 @@ def index_page() -> str:
 <div class="app-badge">fromm</div>
 <h1>Legal &amp; Support</h1>
 <div class="accent-bar"></div>
-<p class="meta">Privacy policies, terms of use, and support pages for apps by fromm.</p>
+<p class="meta">Privacy policies, terms of use, and support pages for apps by Fromm Inc. (株式会社Fromm).</p>
 </header>
 {body}
 <footer><p><a href="mailto:{CONTACT}">{CONTACT}</a></p></footer>
