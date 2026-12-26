@@ -313,7 +313,7 @@ APPS = {
                 ("Do I need an account?", "No. You can start writing right away. If you connect your Apple Account from My Page → Link account, your notes and letters can be carried over to a new device."),
                 ("Will my notes come back on a new device?", "Yes, if you connected your Apple Account on the old device. Connect the same account on the new one. If you never connected an account, notes and letters cannot be brought back; only Premium can be restored."),
                 ("Who writes the letters?", "An AI service writes them from the notes you wrote. This is a Premium feature. Letters are not medical or professional advice."),
-                ("A letter did not arrive this morning.", "A letter is written only when you are a Premium member and wrote a note since the previous cutoff (4:00 AM in your time zone). It can also be delayed or skipped when something goes wrong on our side."),
+                ("A letter did not arrive this morning.", "A letter is written only when you are a Premium member, have agreed to how your notes are handled, and wrote a note since the previous cutoff (4:00 AM in your time zone). You can agree from “Receive letters” on the letters screen. It can also be delayed or skipped when something goes wrong on our side."),
                 ("How do I cancel my subscription?", "Subscriptions are managed by the store. On iPhone, open Settings → your name → Subscriptions → P.S. → Cancel. You can also open the same screen from the bottom of My Page. Deleting your account does not cancel the subscription."),
                 ("How do I restore a purchase?", "On the Premium screen, tap “Restore purchases” while signed in to the store with the same account you purchased with."),
                 ("How do I delete my data?", "My Page → Delete account. Your notes, photos, letters, partners, and settings are deleted and cannot be recovered."),
@@ -323,7 +323,7 @@ APPS = {
                 ("アカウントは必要ですか？", "いいえ。すぐに書き始められます。マイページの「アカウント連携」で Apple Account と連携すると、機種を変えてもメモと手紙を引き継げます。"),
                 ("機種変更でメモは引き継げますか？", "前の端末で Apple Account と連携していれば引き継げます。新しい端末で同じアカウントと連携してください。連携していなかった場合、メモと手紙は戻せません（Premium だけは「購入を復元」で戻せます）。"),
                 ("手紙は誰が書いていますか？", "あなたが書いたメモをもとに、AI が書いています。Premium の機能です。手紙は、医療や専門家の助言ではありません。"),
-                ("今朝、手紙が届きませんでした。", "手紙が届くのは、Premium の方が、前回の締め切り（あなたの地域の午前4時）のあとにメモを書いたときです。不具合などで遅れることや、届かないこともあります。"),
+                ("今朝、手紙が届きませんでした。", "手紙が届くのは、メモの取り扱いに同意した Premium の方が、前回の締め切り（あなたの地域の午前4時）のあとにメモを書いたときです。同意は、手紙の画面の「手紙を受け取る」からできます。不具合などで遅れることや、届かないこともあります。"),
                 ("サブスクリプションの解約方法は？", "サブスクリプションはストアが管理しています。iPhone では「設定」→ ご自身の名前 →「サブスクリプション」→ P.S. →「キャンセル」から解約できます。マイページの下の「プランの解約・変更」からも開けます。アカウントを削除しても、サブスクリプションは解約されません。"),
                 ("購入の復元方法は？", "購入したときと同じアカウントでストアにサインインした状態で、Premium の画面の「購入を復元」をタップしてください。"),
                 ("データを削除するには？", "マイページの「アカウントを削除」から削除できます。メモ・写真・手紙・パートナー・設定が消え、元に戻せません。"),
@@ -643,12 +643,12 @@ PS_MAIL = f'<a href="mailto:{CONTACT}">{CONTACT}</a>'
 PS_PRIVACY = {
     "ja": [
         ("", f"""<p>本プライバシーポリシーは、{OPERATOR['ja']}が提供する「P.S.」（以下「本アプリ」）における情報の取り扱いを定めるものです。</p>
-<div class="note"><p><strong>要約:</strong> あなたが書いたメモは、機種変更で引き継いだり手紙を届けたりするために、端末と私たちのサーバーに保存されます。Premium で手紙を受け取る場合、メモの本文は手紙を書くために AI の事業者（Anthropic）へ送られます。メモや手紙がほかの利用者に見えることはありません。広告・利用状況の分析・トラッキングはありません。</p></div>"""),
+<div class="note"><p><strong>要約:</strong> あなたが書いたメモは、機種変更で引き継いだり手紙を届けたりするために、端末と私たちのサーバーに保存されます。Premium で手紙を受け取ることに同意した場合だけ、メモの本文は手紙を書くために AI の事業者（Anthropic）へ送られます。メモや手紙がほかの利用者に見えることはありません。広告・利用状況の分析・トラッキングはありません。</p></div>"""),
         ("取得する情報", """<p>本アプリのサーバーに、次の情報を保存します。</p>
 <dl>
 <dt>あなたが書いた物・作った物</dt><dd>メモの本文と日時、メモに添えた写真、手紙の宛名に使う名前、あなたが作ったパートナー（名前・特徴・自由記述）、オリジナルテーマ</dd>
 <dt>届いた手紙</dt><dd>手紙の本文と追伸、書いたパートナーの名前、お気に入り、読んだ日時</dd>
-<dt>設定</dt><dd>表示言語、タイムゾーン、テーマ、フォント、選んだパートナー、振り返りの通知の時刻と文</dd>
+<dt>設定</dt><dd>表示言語、タイムゾーン、テーマ、フォント、選んだパートナー、振り返りの通知の時刻と文、AI への送信に同意した内容の版と、最後に同意・取り消しをした日時</dd>
 <dt>アカウント</dt><dd>自動で作られる匿名の利用者番号。アカウント連携をした場合は、Apple から受け取る識別子とメールアドレス（非公開を選んだ場合は Apple が作る転送用のアドレス）</dd>
 <dt>購入</dt><dd>Premium かどうか、有効期限、購入の確認に使う識別子。クレジットカードなどの決済情報は、私たちには届きません</dd>
 <dt>通知の宛先</dt><dd>手紙の通知を許可した場合の、端末への通知の送り先（トークン）と OS の種類</dd>
@@ -665,14 +665,15 @@ PS_PRIVACY = {
 <li>不正な利用や障害を防ぐため</li>
 </ul>
 <p>情報を販売することはありません。広告やプロファイリングにも使いません。</p>"""),
-        ("手紙と AI について", """<div class="note"><p>Premium の方がメモを書くと、翌朝の手紙を書くために、次の情報を AI の事業者 <strong>Anthropic</strong>（米国）へ自動で送ります。</p>
+        ("手紙と AI について", """<div class="note"><p>Premium の方には、アプリの中で送る内容と送り先を説明し、同意をもらいます。同意した方がメモを書いたときだけ、翌朝の手紙を書くために、次の情報を AI の事業者 <strong>Anthropic</strong>（米国）へ送ります。</p>
 <ul>
 <li>対象の期間に書いたメモの本文と日時</li>
 <li>手紙の宛名（名前）</li>
 <li>パートナーの設定（あなたが作ったパートナーの特徴と自由記述を含む）</li>
 <li>表示言語</li>
 </ul></div>
-<p>写真、メールアドレス、利用者番号は送りません。Premium でない方のメモは送りません。</p>
+<p>写真、メールアドレス、利用者番号は送りません。Premium でない方と、同意していない方のメモは送りません。同意しなくても、手紙のほかの機能は使えます。</p>
+<p>同意は、パートナーを選ぶ画面のいちばん下の「手紙が届くまでと、メモの取り扱い」から、いつでも取り消せます。取り消すと、そのあとメモは AI の事業者へ送られず、新しい手紙は届かなくなります。届いた手紙は残ります。</p>
 <p>Anthropic の商用の規約では、送った内容は AI の学習に使われないことになっています。手紙は、AI がメモをもとに自動で書いた文章です。</p>
 <p>メモには、ほかの人の個人情報や、AI の事業者に送られて困る内容を書かないようにしてください。</p>"""),
         ("委託先と外部のサービス", """<p>本アプリを動かすために、次の事業者のサービスを使います。それぞれ、書いてある目的に必要な情報だけを扱います。</p>
@@ -709,12 +710,12 @@ PS_PRIVACY = {
     ],
     "en": [
         ("", f"""<p>This Privacy Policy explains how P.S. (the “App”), provided by {OPERATOR['en']}, handles your information.</p>
-<div class="note"><p><strong>Summary:</strong> The notes you write are stored on your device and on our server, so that they can move to a new device and so that letters can be delivered. If you receive letters with Premium, the text of your notes is sent to an AI provider (Anthropic) to write them. Your notes and letters are never visible to other users. There is no advertising, no usage analytics, and no tracking.</p></div>"""),
+<div class="note"><p><strong>Summary:</strong> The notes you write are stored on your device and on our server, so that they can move to a new device and so that letters can be delivered. Only if you have Premium and agree to receive letters, the text of your notes is sent to an AI provider (Anthropic) to write them. Your notes and letters are never visible to other users. There is no advertising, no usage analytics, and no tracking.</p></div>"""),
         ("Information we collect", """<p>We store the following on our server.</p>
 <dl>
 <dt>What you write and create</dt><dd>The text and time of your notes, photos you attach, the name your letters are addressed to, partners you create (name, traits, free text), and original themes</dd>
 <dt>Letters you receive</dt><dd>The text and postscript, the name of the partner who wrote it, favorites, and when you read it</dd>
-<dt>Settings</dt><dd>Display language, time zone, theme, font, chosen partner, and the time and text of your reminders</dd>
+<dt>Settings</dt><dd>Display language, time zone, theme, font, chosen partner, the time and text of your reminders, the version of the AI sharing terms you agreed to, and when you last agreed or withdrew</dd>
 <dt>Account</dt><dd>An anonymous user ID created automatically. If you connect an account, the identifier and email address we receive from Apple (a relay address if you choose to hide yours)</dd>
 <dt>Purchases</dt><dd>Whether you have Premium, its expiry date, and an identifier used to verify it. We never receive your card or other payment details</dd>
 <dt>Notification address</dt><dd>If you allow letter notifications, the push token and OS type of your device</dd>
@@ -731,14 +732,15 @@ PS_PRIVACY = {
 <li>To prevent abuse and outages</li>
 </ul>
 <p>We do not sell your information, and we do not use it for advertising or profiling.</p>"""),
-        ("Letters and AI", """<div class="note"><p>When a Premium member writes a note, the following is sent automatically to the AI provider <strong>Anthropic</strong> (United States) to write the next morning's letter.</p>
+        ("Letters and AI", """<div class="note"><p>If you have Premium, the App explains what is sent and to whom, and asks for your consent. Only if you have agreed and write a note, the following is sent to the AI provider <strong>Anthropic</strong> (United States) to write the next morning's letter.</p>
 <ul>
 <li>The text and time of the notes written in the relevant period</li>
 <li>The name the letter is addressed to</li>
 <li>Your partner's settings (including the traits and free text of a partner you created)</li>
 <li>Your display language</li>
 </ul></div>
-<p>Photos, your email address, and your user ID are not sent. Notes of people without Premium are not sent.</p>
+<p>Photos, your email address, and your user ID are not sent. Notes of people who do not have Premium, or who have not agreed, are not sent. You can use everything except letters without agreeing.</p>
+<p>You can withdraw your consent at any time from “How letters are written and how notes are handled” at the bottom of the screen where you choose a partner. After that, your notes are no longer sent to the AI provider and you will not receive new letters. Letters you have already received will stay.</p>
 <p>Under Anthropic's commercial terms, what we send is not used to train AI models. Letters are written automatically by AI based on your notes.</p>
 <p>Please do not write other people's personal information, or anything you would not want sent to an AI provider, in your notes.</p>"""),
         ("Service providers", """<p>We use the following services to run the App. Each handles only the information needed for the purpose described.</p>
