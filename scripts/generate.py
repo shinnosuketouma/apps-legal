@@ -304,6 +304,8 @@ APPS = {
         "name": "P.S.",
         "accent": "#A33B2E",
         "effective": {"en": "December 26, 2026", "ja": "2026年12月26日"},
+        # プライバシーポリシーだけの施行日（利用規約とサポートは上の日付）
+        "effective_privacy": {"en": "December 28, 2026", "ja": "2026年12月28日"},
         "tagline": {
             "en": "Write a note at night, and a letter that accepts you just as you are arrives in the morning.",
             "ja": "夜にメモを書くと、翌朝、そのままのあなたを肯定する手紙が届く日記アプリ。",
@@ -401,7 +403,7 @@ def page(app_id: str, kind: str, lang: str, title: str, body: str) -> str:
 <div class="app-badge">{esc(a['name'])}</div>
 <h1>{esc(title)}</h1>
 <div class="accent-bar"></div>
-<p class="meta">{updated}: {a.get("effective", EFFECTIVE)[lang]}</p>
+<p class="meta">{updated}: {a.get(f"effective_{kind}", a.get("effective", EFFECTIVE))[lang]}</p>
 </header>
 {body}
 <footer>
@@ -677,16 +679,14 @@ PS_PRIVACY = {
 <p>同意は、パートナーを選ぶ画面のいちばん下の「手紙が届くまでと、メモの取り扱い」から、いつでも取り消せます。取り消すと、そのあとメモと写真は AI の事業者へ送られず、新しい手紙は届かなくなります。届いた手紙は残ります。</p>
 <p>Anthropic の商用の規約では、送った内容は AI の学習に使われないことになっています。手紙は、AI がメモと写真をもとに自動で書いた文章です。</p>
 <p>メモや写真には、ほかの人の個人情報や、AI の事業者に送られて困る内容を入れないようにしてください。</p>"""),
-        ("委託先と外部のサービス", """<p>本アプリを動かすために、次の事業者のサービスを使います。それぞれ、書いてある目的に必要な情報だけを扱います。</p>
-<dl>
-<dt>Supabase</dt><dd>データベース、写真の保存、ログイン。<a href="https://supabase.com/privacy">https://supabase.com/privacy</a></dd>
-<dt>Anthropic</dt><dd>手紙の作成（前の項目のとおり）。<a href="https://www.anthropic.com/legal/privacy">https://www.anthropic.com/legal/privacy</a></dd>
-<dt>RevenueCat</dt><dd>購入の確認。利用者番号と購入の情報を扱います。<a href="https://www.revenuecat.com/privacy">https://www.revenuecat.com/privacy</a></dd>
-<dt>Expo</dt><dd>手紙の通知の送信と、アプリの更新の配信。通知の文に、メモや手紙の内容は入りません。<a href="https://expo.dev/privacy">https://expo.dev/privacy</a></dd>
-<dt>Resend</dt><dd>お問い合わせを運営者へ届けるメールの送信。<a href="https://resend.com/legal/privacy-policy">https://resend.com/legal/privacy-policy</a></dd>
-<dt>jsDelivr</dt><dd>Premium のフォントの配信。フォントを取るときに、IP アドレスが伝わります。<a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net</a></dd>
-<dt>Apple・Google</dt><dd>アカウント連携（Apple）、決済、通知の配信</dd>
-</dl>
+        ("外部のサービスの利用", """<p>本アプリを動かすために、次の種類の外部の事業者を利用し、それぞれの目的に必要な情報だけを渡します。</p>
+<ul>
+<li>データの保存とログイン</li>
+<li>手紙の作成（AI。3 章のとおり）</li>
+<li>購入の確認と決済</li>
+<li>通知の送信、アプリの更新とフォントの配信</li>
+<li>お問い合わせの受付と管理</li>
+</ul>
 <p>これらの事業者には、米国など日本の外で情報を扱う事業者が含まれます。</p>
 <p>上の場合と、法令にもとづく場合を除いて、あなたの同意なく情報を第三者に渡すことはありません。</p>"""),
         ("端末の権限", """<dl>
@@ -745,16 +745,14 @@ PS_PRIVACY = {
 <p>You can withdraw your consent at any time from “How letters are written and how notes are handled” at the bottom of the screen where you choose a partner. After that, your notes and photos are no longer sent to the AI provider and you will not receive new letters. Letters you have already received will stay.</p>
 <p>Under Anthropic's commercial terms, what we send is not used to train AI models. Letters are written automatically by AI based on your notes and photos.</p>
 <p>Please do not write other people's personal information, or anything you would not want sent to an AI provider, in your notes or photos.</p>"""),
-        ("Service providers", """<p>We use the following services to run the App. Each handles only the information needed for the purpose described.</p>
-<dl>
-<dt>Supabase</dt><dd>Database, photo storage, and sign-in. <a href="https://supabase.com/privacy">https://supabase.com/privacy</a></dd>
-<dt>Anthropic</dt><dd>Writing letters, as described above. <a href="https://www.anthropic.com/legal/privacy">https://www.anthropic.com/legal/privacy</a></dd>
-<dt>RevenueCat</dt><dd>Verifying purchases, using your user ID and purchase information. <a href="https://www.revenuecat.com/privacy">https://www.revenuecat.com/privacy</a></dd>
-<dt>Expo</dt><dd>Sending letter notifications and delivering app updates. Notifications never contain the content of notes or letters. <a href="https://expo.dev/privacy">https://expo.dev/privacy</a></dd>
-<dt>Resend</dt><dd>Sending the email that delivers your inquiry to us. <a href="https://resend.com/legal/privacy-policy">https://resend.com/legal/privacy-policy</a></dd>
-<dt>jsDelivr</dt><dd>Delivering Premium fonts. Your IP address is visible to it when a font is downloaded. <a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net</a></dd>
-<dt>Apple and Google</dt><dd>Account linking (Apple), payment, and delivery of notifications</dd>
-</dl>
+        ("Use of external services", """<p>To run the App, we use the following types of external service providers, and give each only the information needed for its purpose.</p>
+<ul>
+<li>Data storage and sign-in</li>
+<li>Writing letters (AI, as described in section 3)</li>
+<li>Verifying purchases and processing payments</li>
+<li>Sending notifications, and delivering app updates and fonts</li>
+<li>Receiving and managing inquiries</li>
+</ul>
 <p>Some of these providers handle information outside Japan, including in the United States.</p>
 <p>Except as described above or as required by law, we do not provide your information to third parties without your consent.</p>"""),
         ("Device permissions", """<dl>
