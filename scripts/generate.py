@@ -3,7 +3,9 @@
 
 6アプリ × (privacy / terms / support) × (en / ja) + index.html を生成する。
 内容は各アプリの実際の依存関係（package.json / app.json 確認済み）から導出:
-  - 全アプリ: 分析SDK・広告SDK・トラッキングSDKなし。
+  - popcorn 以外: 分析SDK・広告SDK・トラッキングSDKなし。
+  - popcorn: 無料の方に AdMob の広告あり（許可した方だけ IDFA を使う）。本文は POPCORN_PRIVACY / POPCORN_TERMS に書く。
+    事実の元はアプリのリポジトリ popcorn の docs/spec/04-architecture.md と src/data/ads.ts・src/lib/contact.ts
   - mindset / mybody / popcorn / punchline: アカウントなし・データは端末内のみ（ローカル型）
   - punchline100: Supabase によるアカウント・サーバー保存・公開ページあり（クラウド型）。
     APPS に "cloud" キーを持つアプリは cloud_privacy_body / cloud_terms_body を使う。
@@ -11,11 +13,13 @@
     事実の元はアプリのリポジトリ ps の docs/spec/03-data.md と supabase/functions
   - mindset / mybody / popcorn / punchline100 / ps: RevenueCat によるサブスクリプション課金あり
   - punchline: 課金なし（2026-08 時点で未実装のため記載しない）
-再生成: python3 scripts/generate.py
+再生成: python3 scripts/generate.py [アプリのID ...]（省くと全アプリ）
+注意: ps のページは HTML を直接直してあり、PS_PRIVACY などより新しい。ps を再生成すると古い内容に戻る（2027-01-01 確認）。
 """
 from __future__ import annotations
 
 import html
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -118,43 +122,21 @@ APPS = {
     "popcorn": {
         "name": "Popcorn",
         "accent": "#FFC531",
+        "effective": {"en": "January 1, 2027", "ja": "2027年1月1日"},
         "tagline": {
             "en": "A conversation memo app: save what you want to tell someone, organized by person.",
             "ja": "話したいことを「誰に」で整理する会話メモアプリ。",
         },
-        "local_data": {
-            "en": [
-                "Conversation memos (“seeds”) you write",
-                "People and groups you create, with optional avatar photos you pick",
-                "App settings",
-            ],
-            "ja": [
-                "あなたが書いた会話メモ（タネ）",
-                "作成した人・グループと、任意で選んだアバター写真",
-                "アプリの設定",
-            ],
-        },
-        "permissions": {
-            "en": [
-                ("Photo Library", "Used only when you choose a photo as a person's avatar. The photo is copied into the app's private folder and never uploaded."),
-                ("Notifications", "Used only for a single local reminder related to your free trial. No push notifications are sent from a server."),
-            ],
-            "ja": [
-                ("写真ライブラリ", "人のアバターに写真を選ぶときのみ使用します。写真は端末内のアプリ専用フォルダに複製され、アップロードされることはありません。"),
-                ("通知", "無料トライアルに関する1件の端末内リマインダーのみに使用します。サーバーからのプッシュ通知はありません。"),
-            ],
-        },
-        "has_iap": True,
         "faq": {
             "en": [
-                ("Are my memos uploaded anywhere?", "No. Everything is stored in a local database on your device. There is no account and no cloud."),
-                ("What happens if I delete the app?", "All memos and people are deleted with it and cannot be recovered."),
+                ("Are my memos uploaded anywhere?", "No. Your records are stored only on your device. There is no account and no cloud."),
+                ("What happens if I delete the app?", "All of your records are deleted with it. You can restore them only if you have a backup file, so create one first in Settings → Backup & Restore. Deleting the app does not cancel your subscription."),
                 ("How do I cancel my subscription?", "Open Settings → your name → Subscriptions on your iPhone, select Popcorn, and tap Cancel."),
                 ("How do I restore a purchase?", "Tap “Restore Purchases” in the app's settings or plan screen while signed in with the same Apple Account."),
             ],
             "ja": [
-                ("メモはどこかにアップロードされますか？", "いいえ。すべて端末内のローカルデータベースに保存されます。アカウントもクラウドもありません。"),
-                ("アプリを削除するとどうなりますか？", "メモと人の記録はすべて削除され、復元できません。"),
+                ("メモはどこかにアップロードされますか？", "いいえ。記録は端末の中だけに保存されます。アカウントもクラウドもありません。"),
+                ("アプリを削除するとどうなりますか？", "記録はすべて削除されます。戻せるのはバックアップのファイルがある場合だけなので、先に設定の「バックアップと復元」で作ってください。アプリを削除しても、サブスクリプションは解約されません。"),
                 ("サブスクリプションの解約方法は？", "iPhoneの「設定」→ ご自身の名前 →「サブスクリプション」→ Popcorn →「キャンセル」から解約できます。"),
                 ("購入の復元方法は？", "同じApple Accountでサインインした状態で、アプリの設定またはプラン画面の「購入を復元」をタップしてください。"),
             ],
@@ -829,10 +811,177 @@ PS_TERMS = {
 }
 
 
+POPCORN_PRIVACY = {
+    "ja": [
+        ("", f"""<p>本プライバシーポリシーは、{OPERATOR['ja']}が提供する「Popcorn」（以下「本アプリ」）における情報の取り扱いを定めるものです。</p>
+<div class="note"><p><strong>要約:</strong> 友だちの名前・写真・メモなどの記録は、あなたの端末の中だけに保存され、私たちが見ることはありません。無料でお使いの方には Google の広告を表示し、そのために端末の情報などが Google へ送られます。Popcorn Pro の方には広告を表示しません。</p></div>"""),
+        ("端末の中だけに保存する情報", """<ul>
+<li>友だちの名前・写真・誕生日などのプロフィールと、グループ</li>
+<li>会話のタネ、やりたいこと、メモ</li>
+<li>本アプリの設定</li>
+</ul>
+<p>これらを私たちのサーバーや広告の事業者へ送ることはありません。端末のバックアップ（iCloud など）や機種変更の引き継ぎを使うと、その中に含まれることがあります。その扱いは Apple の定めに従います。</p>
+<p>あなたが作ったバックアップや書き出しのファイルには、名前やメモなどがそのまま入っています（バックアップには写真も入ります）。保存先や渡す相手にご注意ください。</p>"""),
+        ("端末の外へ送る情報", """<dl>
+<dt>広告（無料でお使いの方だけ）</dt><dd>広告の表示、効果の測定、不正の防止のため、Google の広告サービス「AdMob」が、IP アドレス（おおよその場所の推定に使われることがあります）、端末の情報、広告の表示や操作の記録などを受け取ります</dd>
+<dt>購入</dt><dd>Popcorn Pro の購入を確かめるため、課金の管理サービス「RevenueCat」が、自動で作られる匿名の番号、購入の記録、端末やアプリの情報を受け取ります。支払いは Apple が処理し、カード番号などの決済情報は私たちには届きません</dd>
+<dt>お問い合わせ</dt><dd>アプリから送った件名・内容・返信先のメールアドレスと、受付番号、アプリと OS の版、表示言語。回答、不具合の調査、本アプリの改善に使います</dd>
+<dt>接続の情報</dt><dd>上の通信、アプリの更新の確認、Web ページの表示のときの IP アドレスなど。お問い合わせでは、短い時間に大量に送られるのを防ぐためにも使います</dd>
+</dl>
+<p>お問い合わせには、友だちの個人情報など、不要な情報を書かないでください。</p>"""),
+        ("広告とトラッキング", """<p>端末の確認画面でトラッキングを許可した場合だけ、広告識別子（IDFA）も使われ、あなたの興味に合わせた広告が表示されることがあります。許可しない場合は、個人に合わせない広告を Google に求めます。許可は、端末の「設定」→「プライバシーとセキュリティ」→「トラッキング」でいつでも変えられます。</p>
+<p>同意が必要な地域では、広告を表示する前に同意を確認します。同意は、本アプリの設定からいつでも変えられます。</p>
+<p>Google での取り扱い: <a href="https://policies.google.com/technologies/partner-sites">Google のサービスを使用するサイトやアプリから収集した情報の Google による使用</a></p>"""),
+        ("外部のサービスの利用", """<p>本アプリを動かすために、次の事業者を利用します。</p>
+<ul>
+<li>広告: Google（AdMob）</li>
+<li>購入の確認と決済: Apple、<a href="https://www.revenuecat.com/privacy">RevenueCat</a></li>
+<li>アプリの更新: Expo</li>
+<li>お問い合わせの受付と管理: Cloudflare、Discord</li>
+</ul>
+<p>これらの事業者は、米国など日本の外で情報を扱うことがあります。</p>
+<p>上の場合と、法令にもとづく場合を除いて、あなたの同意なく情報を第三者に渡すことはありません。</p>"""),
+        ("端末の権限", """<dl>
+<dt>写真</dt><dd>あなたが選んだ写真を、友だちやグループのアイコンにするために使います。写真は端末の中に保存され、アップロードされることはありません。</dd>
+<dt>通知</dt><dd>無料トライアルが終わる前のお知らせに使います。端末の中だけで動き、サーバーからの通知はありません。</dd>
+<dt>トラッキング</dt><dd>あなたの興味に合わせた広告を表示するために使います。</dd>
+</dl>
+<p>どれも、許可しなくても本アプリを使えます。</p>"""),
+        ("保存する期間と削除", f"""<ul>
+<li>端末の中の記録は、本アプリの設定の「すべての記録を削除」か、本アプリの削除で消せます。元に戻すことはできません。作ったバックアップや書き出しのファイルは、ご自身で消してください。</li>
+<li>お問い合わせは、受け取ってから1年で消します。大量の送信を防ぐために、送り元の IP アドレスを読み取れない形に変えて数え、2日で消します。</li>
+<li>外部の事業者が受け取った情報の保存期間は、それぞれの事業者の定めに従います。</li>
+</ul>
+<p>自分の情報の開示・訂正・削除などを求める場合は、{PS_MAIL} までご連絡ください。ご本人であることを確かめたうえで対応します。</p>"""),
+        ("子どものプライバシー", "<p>本アプリは13歳未満の方を対象としていません。13歳未満の方の情報を受け取ったと分かった場合は、削除します。</p>"),
+        ("本ポリシーの変更", "<p>本ポリシーを変更する場合は、本ページと上記の施行日を更新します。重要な変更は、アプリの中かリリースノートでお知らせします。</p>"),
+        ("お問い合わせ", f"<p>{OPERATOR['ja']}<br>アプリの設定の「お問い合わせ」か、{PS_MAIL} までご連絡ください。</p>"),
+    ],
+    "en": [
+        ("", f"""<p>This Privacy Policy explains how Popcorn (the “App”), provided by {OPERATOR['en']}, handles your information.</p>
+<div class="note"><p><strong>Summary:</strong> Your records, such as your friends' names, photos, and notes, are stored only on your device, and we cannot see them. If you use the App for free, we show ads from Google, and device information is sent to Google for that purpose. Popcorn Pro members do not see ads.</p></div>"""),
+        ("Information stored only on your device", """<ul>
+<li>Your friends' names, photos, birthdays, and other profile details, and your groups</li>
+<li>Conversation topics, things you want to do, and notes</li>
+<li>App settings</li>
+</ul>
+<p>We never send these to our servers or to advertising providers. If you use device backups (such as iCloud) or transfer data to a new device, they may be included, and Apple's terms apply to that data.</p>
+<p>Backup and export files that you create contain names, notes, and other records as they are (backups also contain photos). Please be careful about where you save them and whom you give them to.</p>"""),
+        ("Information sent from your device", """<dl>
+<dt>Advertising (free users only)</dt><dd>To show ads, measure their performance, and prevent fraud, Google's advertising service AdMob receives your IP address (which may be used to estimate your general location), device information, and records of ad views and interactions</dd>
+<dt>Purchases</dt><dd>To verify Popcorn Pro purchases, RevenueCat, a subscription management service, receives an automatically generated anonymous ID, purchase records, and device and app information. Apple processes payments, and we never receive your card number or other payment details</dd>
+<dt>Inquiries</dt><dd>The subject, message, and reply email address you send from the App, with a reference number, the app and OS versions, and your display language. We use these to reply, investigate problems, and improve the App</dd>
+<dt>Connection data</dt><dd>Your IP address and similar data when the App communicates as described above, checks for app updates, or shows web pages. For inquiries, it is also used to prevent large numbers of requests in a short time</dd>
+</dl>
+<p>Please do not include unnecessary information in inquiries, such as your friends' personal information.</p>"""),
+        ("Advertising and tracking", """<p>Only if you allow tracking when your device asks, the advertising identifier (IDFA) is also used, and you may see ads based on your interests. If you do not allow it, we ask Google for non-personalized ads. You can change this at any time in your device Settings → Privacy &amp; Security → Tracking.</p>
+<p>In regions where consent is required, we ask for it before showing ads. You can change your choice at any time in the App's settings.</p>
+<p>How Google handles this data: <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a></p>"""),
+        ("External services", """<p>We use the following providers to run the App.</p>
+<ul>
+<li>Advertising: Google (AdMob)</li>
+<li>Purchase verification and payment: Apple, <a href="https://www.revenuecat.com/privacy">RevenueCat</a></li>
+<li>App updates: Expo</li>
+<li>Receiving and managing inquiries: Cloudflare, Discord</li>
+</ul>
+<p>These providers may handle information outside Japan, including in the United States.</p>
+<p>Except as described above or as required by law, we do not provide your information to third parties without your consent.</p>"""),
+        ("Device permissions", """<dl>
+<dt>Photos</dt><dd>Used to set a photo you choose as the icon of a friend or group. Photos are stored on your device and never uploaded.</dd>
+<dt>Notifications</dt><dd>Used to remind you before your free trial ends. This works only on your device, and no notifications are sent from a server.</dd>
+<dt>Tracking</dt><dd>Used to show ads based on your interests.</dd>
+</dl>
+<p>You can use the App without allowing any of these.</p>"""),
+        ("Retention and deletion", f"""<ul>
+<li>You can delete the records on your device with “Delete All Data” in the App's settings or by deleting the App. This cannot be undone. Please delete any backup or export files yourself.</li>
+<li>Inquiries are deleted one year after we receive them. To prevent mass sending, we count the IP address an inquiry came from in an unreadable form and delete it within 2 days.</li>
+<li>Information received by external providers is kept according to each provider's terms.</li>
+</ul>
+<p>To request access to, correction of, or deletion of your information, contact {PS_MAIL}. We will respond after confirming your identity.</p>"""),
+        ("Children's privacy", "<p>The App is not intended for children under 13. If we learn that we have received information from a child under 13, we will delete it.</p>"),
+        ("Changes to this policy", "<p>If we change this policy, we will update this page and the effective date above. Material changes will be announced in the App or its release notes.</p>"),
+        ("Contact", f"<p>{OPERATOR['en']}<br>Use “Contact Us” in the App's settings, or email {PS_MAIL}.</p>"),
+    ],
+}
+
+POPCORN_TERMS = {
+    "ja": [
+        ("", f"<p>本利用規約（以下「本規約」）は、{OPERATOR['ja']}が提供する「Popcorn」（以下「本アプリ」）の利用条件を定めるものです。本アプリを利用することにより、本規約に同意したものとみなされます。</p>"),
+        ("利用許諾", "<p>開発者は、本規約および Apple の App Store の利用規約に従い、あなたが所有または管理する Apple 製デバイス上で本アプリを利用する、個人的・非独占的・譲渡不能の権利を許諾します。本アプリは13歳未満の方を対象としていません。未成年の方は、保護者の同意を得てご利用ください。</p>"),
+        ("あなたの記録とバックアップ", """<ul>
+<li>あなたが書いた内容は、あなたのものです。開発者がその権利を取得することはありません。</li>
+<li>記録は端末の中だけに保存されます。本アプリの削除、端末の故障や紛失などで失われた記録を、開発者が復元することはできません。大切な記録は、本アプリのバックアップなどで保存してください。</li>
+<li>友だちなど、ほかの方の情報を書いたり、ファイルを渡したりするときは、その方のプライバシーにご配慮ください。</li>
+</ul>"""),
+        ("サブスクリプション（Popcorn Pro）", """<ul>
+<li>本アプリは任意の自動更新サブスクリプションを提供します。内容・期間・価格は、購入前にアプリ内に表示されます。</li>
+<li>料金は購入確定時に Apple Account に請求されます。無料トライアルがある場合は、トライアルの終了時に請求されます。</li>
+<li>現在の期間（無料トライアルを含む）が終わる24時間前までに解約しない限り、サブスクリプションは自動で更新され、料金が請求されます。</li>
+<li>解約・管理は、端末の「設定」→ ご自身の名前 →「サブスクリプション」から行えます。本アプリを削除しても、解約されません。</li>
+<li>機種変更のときは、「購入を復元」で有効なサブスクリプションを戻せます。</li>
+<li>返金は、Apple の決まりに従います。</li>
+<li>Popcorn Pro が終わっても、それまでの記録は消えません。</li>
+</ul>"""),
+        ("広告", "<p>無料でお使いの方には、第三者の広告を表示します。広告の商品やサービスは、その広告主が提供するものです。</p>"),
+        ("禁止事項", "<p>法令で認められる場合を除く本アプリのリバースエンジニアリング、転売、再配布、お問い合わせの大量送信などサーバーへの妨害行為、法令に違反する利用、および他者の権利やプライバシーを侵害する利用を禁止します。</p>"),
+        ("免責事項", "<p>本アプリは現状有姿で提供され、法令で認められる範囲で、不具合が無いことや特定の目的に合うことを保証しません。</p>"),
+        ("責任の制限", "<p>開発者の責任であなたに損害が生じた場合、開発者は、通常生じる範囲の損害について、あなたが過去12か月に本アプリに支払った金額を上限として責任を負います。ただし、開発者の故意または重大な過失による場合や、消費者契約法など法令上制限できない責任は、この限りではありません。</p>"),
+        ("Apple について", """<ul>
+<li>本規約は、あなたと開発者の間の契約であり、Apple との契約ではありません。本アプリとその内容の責任は開発者にあり、Apple は本アプリの保守やサポートの義務を負いません。</li>
+<li>本アプリが保証に適合しない場合、あなたは Apple に通知し、購入代金の返金を受けられることがあります。法令で認められる最大限の範囲において、Apple は本アプリについてその他の保証の義務を負いません。</li>
+<li>本アプリに関する請求（製造物責任、法令への不適合、消費者保護やプライバシーの法令によるものを含みます）や、知的財産権の侵害の申し立てには、Apple ではなく開発者が対応します。</li>
+<li>あなたは、米国政府の禁輸の対象国やテロ支援国に指定された国に所在していないこと、および米国政府の取引禁止または制限の対象者リストに載っていないことを表明し、保証します。</li>
+<li>本アプリの利用にあたり、通信の契約など、第三者の規約も守ってください。</li>
+<li>Apple とその子会社は本規約の第三者受益者であり、あなたに対して本規約を行使できます。</li>
+</ul>"""),
+        ("サービスの変更・終了", "<p>開発者は本アプリまたはその一部を変更・停止・終了することがあります。終了する場合や、有料の機能を大きく減らす場合は、アプリ内などで相当の事前告知を行います。</p>"),
+        ("本規約の変更", "<p>法令に従い、本規約を変更することがあります。変更する場合は、内容と施行日を、本ページのほか、アプリの中かリリースノートで事前にお知らせします。</p>"),
+        ("準拠法・管轄", "<p>本規約は日本法に準拠します。本アプリに関する紛争については、東京地方裁判所を第一審の専属的合意管轄裁判所とします。ただし、お住まいの国の法令で認められた消費者の権利は失われません。</p>"),
+        ("お問い合わせ", f"<p>{OPERATOR['ja']}<br>アプリの設定の「お問い合わせ」、または {PS_MAIL}</p>"),
+    ],
+    "en": [
+        ("", f"<p>These Terms of Use (the “Terms”) govern your use of Popcorn (the “App”), provided by {OPERATOR['en']}. By using the App, you agree to these Terms.</p>"),
+        ("License", "<p>We grant you a personal, non-exclusive, non-transferable license to use the App on Apple-branded devices that you own or control, in accordance with these Terms and Apple's App Store terms. The App is not intended for children under 13. If you are a minor, please use the App with the consent of a parent or guardian.</p>"),
+        ("Your records and backups", """<ul>
+<li>What you write is yours. We claim no ownership of it.</li>
+<li>Your records are stored only on your device. We cannot recover records lost because the App was deleted or your device was broken or lost. Please keep anything important with the App's backup feature or by other means.</li>
+<li>When you write about friends or other people, or give files to others, please respect those people's privacy.</li>
+</ul>"""),
+        ("Subscriptions (Popcorn Pro)", """<ul>
+<li>The App offers optional auto-renewing subscriptions. The features, period, and price are shown in the App before purchase.</li>
+<li>Payment is charged to your Apple Account at confirmation of purchase. If there is a free trial, payment is charged when the trial ends.</li>
+<li>Subscriptions renew automatically and are charged unless cancelled at least 24 hours before the end of the current period, including a free trial.</li>
+<li>You can manage or cancel in your device Settings → your name → Subscriptions. Deleting the App does not cancel a subscription.</li>
+<li>Use “Restore Purchases” to restore an active subscription on a new device.</li>
+<li>Refunds follow Apple's rules.</li>
+<li>Your existing records are not deleted when Popcorn Pro ends.</li>
+</ul>"""),
+        ("Advertising", "<p>We show third-party ads to free users. The advertised products and services are provided by the advertisers.</p>"),
+        ("Prohibited conduct", "<p>You may not reverse engineer the App except as permitted by law; resell or redistribute it; interfere with our servers, for example by sending large numbers of inquiries; use the App in violation of applicable law; or infringe the rights or privacy of others.</p>"),
+        ("Disclaimer", "<p>The App is provided “as is”. To the extent permitted by law, we do not warrant that it is free of defects or fit for a particular purpose.</p>"),
+        ("Limitation of liability", "<p>If we are liable for damage to you, our liability is limited to ordinary damages and to the amount you paid for the App in the past 12 months. This does not apply to our willful misconduct or gross negligence, or to liability that cannot be limited under applicable law, such as Japan's Consumer Contract Act.</p>"),
+        ("Apple", """<ul>
+<li>These Terms are between you and us, not Apple. We are responsible for the App and its content, and Apple has no obligation to provide maintenance or support for the App.</li>
+<li>If the App fails to conform to any applicable warranty, you may notify Apple, and Apple may refund the purchase price. To the maximum extent permitted by law, Apple has no other warranty obligation for the App.</li>
+<li>We, not Apple, are responsible for addressing claims relating to the App, including product liability, failure to conform to legal requirements, and consumer protection or privacy claims, and for claims that the App infringes intellectual property rights.</li>
+<li>You represent and warrant that you are not located in a country that is subject to a U.S. Government embargo or that has been designated as a “terrorist supporting” country, and that you are not on any U.S. Government list of prohibited or restricted parties.</li>
+<li>You must comply with applicable third-party terms, such as your wireless data agreement, when using the App.</li>
+<li>Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you.</li>
+</ul>"""),
+        ("Changes to the service", "<p>We may change, suspend, or discontinue the App or any part of it. If we discontinue it or significantly reduce paid features, we will give reasonable advance notice in the App or by similar means.</p>"),
+        ("Changes to these Terms", "<p>We may change these Terms in accordance with the law. We will announce the changes and their effective date in advance on this page and in the App or its release notes.</p>"),
+        ("Governing law", "<p>These Terms are governed by the laws of Japan. Any disputes shall be subject to the exclusive jurisdiction of the Tokyo District Court as the court of first instance. This does not take away consumer rights granted by the laws of the country where you live.</p>"),
+        ("Contact", f"<p>{OPERATOR['en']}<br>Use “Contact Us” in the App's settings, or email {PS_MAIL}.</p>"),
+    ],
+}
+
+
 def privacy_body(app_id: str, lang: str) -> str:
     a = APPS[app_id]
     if app_id == "ps":
         return ps_sections(PS_PRIVACY[lang])
+    if app_id == "popcorn":
+        return ps_sections(POPCORN_PRIVACY[lang])
     if "cloud" in a:
         return cloud_privacy_body(app_id, lang)
     name = a["name"]
@@ -906,6 +1055,8 @@ def terms_body(app_id: str, lang: str) -> str:
     a = APPS[app_id]
     if app_id == "ps":
         return ps_sections(PS_TERMS[lang])
+    if app_id == "popcorn":
+        return ps_sections(POPCORN_TERMS[lang])
     if "cloud" in a:
         return cloud_terms_body(app_id, lang)
     name = a["name"]
@@ -1055,7 +1206,7 @@ def index_page() -> str:
 
 def main() -> None:
     count = 0
-    for app_id in APPS:
+    for app_id in sys.argv[1:] or APPS:
         for kind in TITLES:
             for lang in ("en", "ja"):
                 sub = "" if lang == "en" else "ja/"
